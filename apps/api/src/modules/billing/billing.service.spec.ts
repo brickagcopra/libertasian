@@ -2005,6 +2005,35 @@ describe('BillingService', () => {
         expect(entitlementService.invalidateEntitlementCache).toHaveBeenCalledWith('org-1');
       });
 
+      it('keeps a cancel-at-period-end subscription until its period ends', async () => {
+        (prisma.subscription.findFirst as jest.Mock).mockResolvedValue({
+          ...activeSub,
+          status: SubscriptionState.CANCELLING,
+          cancelAtPeriodEnd: true,
+          currentPeriodEnd: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        });
+
+        await service.handlePlanDeactivated({ id: 'repl_1' });
+
+        expect(lifecycleService.executeTransition).not.toHaveBeenCalled();
+        expect(prisma.subscription.create).not.toHaveBeenCalled();
+      });
+
+      it('still cancels a CANCELLING subscription whose period has already ended', async () => {
+        (prisma.subscription.findFirst as jest.Mock).mockResolvedValue({
+          ...activeSub,
+          status: SubscriptionState.CANCELLING,
+          cancelAtPeriodEnd: true,
+          currentPeriodEnd: new Date(Date.now() - 60 * 1000),
+        });
+
+        await service.handlePlanDeactivated({ id: 'repl_1' });
+
+        expect(lifecycleService.executeTransition).toHaveBeenCalledWith(
+          expect.objectContaining({ action: SubscriptionAction.CANCEL_IMMEDIATELY }),
+        );
+      });
+
       // The reviewer-demo shape: a complimentary pro row on the same org must
       // not be demoted by a fallback dated now.
       it('does NOT create the free fallback when the org still holds an accessible subscription', async () => {
@@ -2064,6 +2093,24 @@ describe('BillingService', () => {
       expect(lifecycleService.executeTransition).toHaveBeenCalledWith(
         expect.objectContaining({ action: SubscriptionAction.CANCEL_IMMEDIATELY }),
       );
+    });
+
+    // The gateway's deactivation webhook must find the row already CANCELLING,
+    // or it cancels immediately and the user loses the paid-for period.
+    it('cancelSubscription(atPeriodEnd) records REQUEST_CANCEL before deactivating the gateway plan', async () => {
+      subscriptionsService.getActiveSubscription.mockResolvedValue(activeSub as never);
+      (prisma.organization.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await service.cancelSubscription('org-1', 'user-1', true);
+
+      expect(lifecycleService.executeTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ action: SubscriptionAction.REQUEST_CANCEL }),
+      );
+      const transitionAt = (lifecycleService.executeTransition as jest.Mock).mock
+        .invocationCallOrder[0];
+      const deactivateAt = (paymentProvider.cancelSubscription as jest.Mock).mock
+        .invocationCallOrder[0];
+      expect(transitionAt).toBeLessThan(deactivateAt as number);
     });
   });
 
