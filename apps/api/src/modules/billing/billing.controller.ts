@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import type { JwtPayload } from '@libertasian/types';
 
@@ -25,6 +26,7 @@ import {
   CancelSubscriptionDto,
   AuthorizeSubscriptionDto,
 } from './dto';
+import { WebCheckoutEnabledGuard, isWebCheckoutEnabled } from './web-checkout.guard';
 
 @ApiTags('Billing')
 @Controller('billing')
@@ -32,7 +34,16 @@ import {
 @ApiBearerAuth()
 @Throttle({ default: { ttl: 60000, limit: 20 } })
 export class BillingController {
-  constructor(private readonly billingService: BillingService) {}
+  constructor(
+    private readonly billingService: BillingService,
+    private readonly config: ConfigService,
+  ) {}
+
+  @Get('checkout/availability')
+  @ApiOperation({ summary: 'Whether web checkout can start a new paid subscription' })
+  getCheckoutAvailability() {
+    return { success: true, data: { available: isWebCheckoutEnabled(this.config) } };
+  }
 
   @Get('subscription')
   @ApiOperation({ summary: 'Get active subscription for current organization' })
@@ -44,6 +55,7 @@ export class BillingController {
   }
 
   @Post('checkout/preview')
+  @UseGuards(WebCheckoutEnabledGuard)
   @ApiOperation({ summary: 'Preview checkout pricing breakdown (no payment created)' })
   @Throttle({ default: { ttl: 60000, limit: 30 } })
   async previewCheckout(
@@ -59,6 +71,7 @@ export class BillingController {
   }
 
   @Post('checkout')
+  @UseGuards(WebCheckoutEnabledGuard)
   @ApiOperation({ summary: 'Create a checkout session for plan subscription' })
   async createCheckout(
     @Body() dto: CreateCheckoutDto,
@@ -73,6 +86,7 @@ export class BillingController {
   }
 
   @Post('authorize')
+  @UseGuards(WebCheckoutEnabledGuard)
   @ApiOperation({
     summary: 'Attach a tokenized card to a provisioning subscription',
     description:

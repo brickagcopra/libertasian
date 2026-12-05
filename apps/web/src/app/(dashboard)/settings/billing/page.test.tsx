@@ -30,6 +30,7 @@ type MockPlanInfo = {
 let mockSubscription: Sub = null;
 let mockMethods: Array<Record<string, unknown>> = [];
 let mockPlans: MockPlanInfo[] = [];
+let mockCheckoutAvailable = true;
 
 vi.mock('@/features/billing/hooks/use-subscription', () => ({
   useSubscription: () => ({ data: mockSubscription, isLoading: false }),
@@ -43,6 +44,7 @@ vi.mock('@/features/billing/hooks/use-plans', () => ({
 const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
 
 vi.mock('@/features/billing/hooks/use-billing', () => ({
+  useCheckoutAvailability: () => ({ data: mockCheckoutAvailable, isLoading: false }),
   useCreateCheckout: () => mutation(),
   useCheckoutPreview: () => mutation(),
   useValidateCoupon: () => mutation(),
@@ -90,6 +92,7 @@ describe('BillingPage — recurring subscription UI', () => {
     mockSubscription = null;
     mockMethods = [];
     mockPlans = [];
+    mockCheckoutAvailable = true;
     window.history.replaceState(null, '', '/settings/billing');
   });
 
@@ -160,6 +163,33 @@ describe('BillingPage — recurring subscription UI', () => {
       ];
       render(<BillingPage />);
       expect(screen.getByText('GCash')).toBeInTheDocument();
+    });
+  });
+
+  // No live payment gateway: the API refuses checkout (WEB_CHECKOUT_ENABLED
+  // off) and the page must not offer one.
+  describe('web checkout unavailable', () => {
+    beforeEach(() => {
+      mockCheckoutAvailable = false;
+    });
+
+    it('hides Upgrade and points to the mobile apps', () => {
+      render(<BillingPage />);
+      expect(screen.queryByRole('button', { name: /^upgrade$/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/online checkout isn.t available yet/i)).toBeInTheDocument();
+    });
+
+    it('does not auto-open the plan picker from a ?plan= deep link', () => {
+      window.history.replaceState(null, '', '/settings/billing?plan=pro');
+      render(<BillingPage />);
+      expect(screen.queryByText('Choose a Plan')).not.toBeInTheDocument();
+    });
+
+    it('still lets a paid subscriber cancel', () => {
+      mockSubscription = { ...activeSub };
+      render(<BillingPage />);
+      expect(screen.getByRole('button', { name: /^cancel$/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /change plan/i })).not.toBeInTheDocument();
     });
   });
 

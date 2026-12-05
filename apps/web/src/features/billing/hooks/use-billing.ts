@@ -20,6 +20,27 @@ import type {
   EligiblePromotionsResponse,
 } from '../types';
 
+// ─── Checkout Availability ────────────────────────────────
+
+/**
+ * Whether the API will start a new paid subscription from the web. False
+ * until a live payment gateway is approved (API flag WEB_CHECKOUT_ENABLED);
+ * until then plans are sold in the iOS and Android apps only. Fails closed:
+ * an error or a pending request reads as unavailable.
+ */
+export function useCheckoutAvailability() {
+  return useQuery({
+    queryKey: ['billing', 'checkout-availability'],
+    queryFn: async () => {
+      const res = await apiClient.get<{ success: boolean; data: { available: boolean } }>(
+        '/billing/checkout/availability',
+      );
+      return res.data.available === true;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 // ─── Checkout Preview ─────────────────────────────────────
 
 export function useCheckoutPreview() {

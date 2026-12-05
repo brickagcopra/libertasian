@@ -93,6 +93,10 @@ export const ENV_VALIDATION_SCHEMA = Joi.object({
   // Billing (Xendit)
   XENDIT_SECRET_KEY: Joi.string().default('xnd_development_change_me'),
   XENDIT_WEBHOOK_CALLBACK_TOKEN: Joi.string().default('callback_token_change_me'),
+  // Web checkout kill switch. Default FALSE: no gateway is approved for live
+  // payments yet, and a sandbox checkout activates a paid plan without
+  // collecting money. See modules/billing/web-checkout.guard.ts.
+  WEB_CHECKOUT_ENABLED: Joi.boolean().default(false),
   // D14 mechanism C — whether the mobile client may show a purchase entry
   // point on a surface it would otherwise hide, resolved PER PLATFORM.
   //

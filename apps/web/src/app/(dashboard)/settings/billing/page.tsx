@@ -7,6 +7,7 @@ import { ArrowLeftIcon, CheckIcon, LoaderIcon, TagIcon, TicketIcon, XIcon } from
 
 import { useSubscription, meetsMinimumTier } from '@/features/billing/hooks/use-subscription';
 import {
+  useCheckoutAvailability,
   useCreateCheckout,
   useCheckoutPreview,
   useValidateCoupon,
@@ -100,6 +101,8 @@ export default function BillingPage() {
 
 function CurrentPlanSection() {
   const { data: subscription, isLoading } = useSubscription();
+  const { data: checkoutAvailable = false, isLoading: availabilityLoading } =
+    useCheckoutAvailability();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
 
@@ -110,14 +113,16 @@ function CurrentPlanSection() {
   const [initialPlanCode, setInitialPlanCode] = useState<string | null>(null);
   const planParamProcessed = useRef(false);
   useEffect(() => {
-    if (planParamProcessed.current) return;
+    if (planParamProcessed.current || availabilityLoading) return;
     planParamProcessed.current = true;
+    // No web checkout: never auto-open a plan picker that cannot take payment.
+    if (!checkoutAvailable) return;
     const plan = new URLSearchParams(window.location.search).get('plan');
     if (plan) {
       setInitialPlanCode(plan);
       setShowUpgrade(true);
     }
-  }, []);
+  }, [availabilityLoading, checkoutAvailable]);
 
   if (isLoading) return <BillingSkeleton />;
 
@@ -193,7 +198,7 @@ function CurrentPlanSection() {
             </div>
 
             <div className="flex gap-2">
-              {planCode !== 'enterprise' && (
+              {planCode !== 'enterprise' && checkoutAvailable && (
                 <Button onClick={() => setShowUpgrade(true)}>
                   {planCode === 'free' ? 'Upgrade' : 'Change Plan'}
                 </Button>
@@ -205,11 +210,17 @@ function CurrentPlanSection() {
               )}
             </div>
           </div>
+          {!checkoutAvailable && !availabilityLoading && planCode !== 'enterprise' && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Online checkout isn&apos;t available yet. To upgrade, subscribe in the
+              LIBERTASIAN app on iOS or Android, then sign in here with the same account.
+            </p>
+          )}
         </CardContent>
       </Card>
 
       {/* Plan Selector Dialog */}
-      <Dialog open={showUpgrade} onOpenChange={setShowUpgrade}>
+      <Dialog open={showUpgrade && checkoutAvailable} onOpenChange={setShowUpgrade}>
         <DialogContent className="sm:max-w-[min(64rem,calc(100%-2rem))] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Choose a Plan</DialogTitle>
