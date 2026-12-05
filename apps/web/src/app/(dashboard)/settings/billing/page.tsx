@@ -213,7 +213,25 @@ function CurrentPlanSection() {
           {!checkoutAvailable && !availabilityLoading && planCode !== 'enterprise' && (
             <p className="mt-4 text-sm text-muted-foreground">
               Online checkout isn&apos;t available yet. To upgrade, subscribe in the
-              LIBERTASIAN app on iOS or Android, then sign in here with the same account.
+              LIBERTASIAN app on{' '}
+              <a
+                href="https://apps.apple.com/app/id6788971669"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                iOS
+              </a>{' '}
+              or{' '}
+              <a
+                href="https://play.google.com/store/apps/details?id=com.libertasian.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                Android
+              </a>
+              , then sign in here with the same account.
             </p>
           )}
         </CardContent>

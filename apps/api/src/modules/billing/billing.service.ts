@@ -1224,6 +1224,20 @@ export class BillingService {
     }
 
     if (
+      sub.status === SubscriptionState.CANCELLING &&
+      sub.currentPeriodEnd &&
+      sub.currentPeriodEnd.getTime() > Date.now()
+    ) {
+      // The user cancelled at period end, and our own cancel call is what
+      // deactivated the gateway plan. They keep access until currentPeriodEnd;
+      // the scheduled `cancellation_end` lifecycle event ends it then.
+      this.logger.log(
+        `plan.inactivated: subscription ${sub.id} is CANCELLING until ${sub.currentPeriodEnd.toISOString()}; keeping access to period end`,
+      );
+      return;
+    }
+
+    if (
       sub.status === SubscriptionState.CANCELLED ||
       sub.status === SubscriptionState.EXPIRED
     ) {
@@ -1454,6 +1468,20 @@ export class BillingService {
       ? SubscriptionAction.REQUEST_CANCEL
       : SubscriptionAction.CANCEL_IMMEDIATELY;
 
+    await this.lifecycleService.executeTransition({
+      subscriptionId: sub.id,
+      action,
+      actorUserId: userId,
+      actorType: 'user',
+      reason: cancelAtPeriodEnd ? 'User requested cancel at period end' : 'User requested immediate cancel',
+      metadata: { previousPlan: sub.planCode },
+    });
+
+    // Record OUR state BEFORE deactivating at the gateway. Deactivation fires a
+    // `subscription.deactivated` webhook; if it landed while the row was still
+    // ACTIVE, handlePlanDeactivated would cancel immediately and a
+    // cancel-at-period-end user would lose the access they paid for.
+    //
     // Deactivate the gateway's recurring plan so NO further auto-debit occurs,
     // in both modes. The cancelAtPeriodEnd vs immediate distinction is about OUR
     // entitlement state (REQUEST_CANCEL keeps access until currentPeriodEnd;
@@ -1470,15 +1498,6 @@ export class BillingService {
         );
       }
     }
-
-    await this.lifecycleService.executeTransition({
-      subscriptionId: sub.id,
-      action,
-      actorUserId: userId,
-      actorType: 'user',
-      reason: cancelAtPeriodEnd ? 'User requested cancel at period end' : 'User requested immediate cancel',
-      metadata: { previousPlan: sub.planCode },
-    });
 
     // No further charges will occur in either cancel mode — drop any pending
     // renewal reminder so the user is not reminded of a charge that won't happen.
