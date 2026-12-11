@@ -132,3 +132,49 @@ class TestLawphilStructuralChange:
                 fetcher.discover(
                     "https://lawphil.net/judjuris/juri{YEAR}/juri{YEAR}.html",
                 )
+
+
+class TestLawphilCourtFromUrl:
+    """/judjuris/ is Supreme Court by location; text extraction mislabeled it.
+
+    Prod 2026-12-11: ~20,700 Lawphil SC decisions were stored as "Court of
+    Appeals" / "Regional Trial Court" (the first court the header mentioned)
+    and 8,937 had no court, failing ``metadata_confidence`` and staying drafts.
+    """
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://lawphil.net/judjuris/juri1990/may1990/gr_81144_1990.html",
+            "https://lawphil.net/judjuris/juri2015/mar2015/ac_10679_2015.html",
+            "https://www.lawphil.net/judjuris/juri2024/jan2024/am_22-09-01-sc_2024.html",
+        ],
+    )
+    def test_judjuris_is_supreme_court(self, url: str) -> None:
+        assert LawphilFetcher._court_for_url(url) == "Supreme Court"
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://lawphil.net/statutes/repacts/ra2024/ra_12000_2024.html",
+            "https://lawphil.net/executive/execord/eo2024/eo_50_2024.html",
+            # A query string that merely mentions the path is not the path.
+            "https://lawphil.net/statutes/x.html?ref=/judjuris/",
+        ],
+    )
+    def test_other_sections_leave_court_to_extraction(self, url: str) -> None:
+        assert LawphilFetcher._court_for_url(url) is None
+
+    def test_parse_link_candidate_carries_the_court(self) -> None:
+        from bs4 import BeautifulSoup
+
+        fetcher = LawphilFetcher()
+        link = BeautifulSoup(
+            '<a href="/judjuris/juri2001/oct2001/gr_141540_2001.html">'
+            "G.R. No. 141540 - People v. Doe</a>",
+            "html.parser",
+        ).a
+        candidate = fetcher._parse_link(link, "https://lawphil.net/", set())
+
+        assert candidate is not None
+        assert candidate.court == "Supreme Court"

@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import UTC, datetime
-from urllib.parse import urljoin
+from urllib.parse import urlparse, urljoin
 
 from bs4 import BeautifulSoup, Tag
 
@@ -373,6 +373,7 @@ class LawphilFetcher(BaseFetcher):
                 gr_no=gr_no,
                 document_type=document_type,
                 decision_date=decision_date,
+                court=self._court_for_url(href),
             ))
 
         return candidates
@@ -568,6 +569,7 @@ class LawphilFetcher(BaseFetcher):
             gr_no=gr_no,
             document_type=document_type,
             decision_date=decision_date,
+            court=self._court_for_url(href),
         )
 
     def _parse_link(
@@ -604,11 +606,28 @@ class LawphilFetcher(BaseFetcher):
             gr_no=gr_no,
             document_type=document_type,
             decision_date=decision_date,
+            court=self._court_for_url(raw_href),
         )
 
     # ------------------------------------------------------------------
     # Static extraction helpers
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _court_for_url(url: str) -> str | None:
+        """Court known from where the document lives, not from its text.
+
+        Everything under lawphil's ``/judjuris/`` is a Supreme Court decision or
+        resolution. Leaving the court to ``metadata_extractor._extract_court``
+        took the first court the header MENTIONED, so SC decisions reviewing a
+        Court of Appeals or RTC ruling were stored as "Court of Appeals" /
+        "Regional Trial Court" (~20,700 rows on prod, 2026-12-11), and rows
+        whose header matched nothing got no court at all, which fails the
+        blocking ``metadata_confidence`` check and strands them as drafts
+        (8,937 rows). Candidate metadata outranks extraction in
+        ``ingestion_tasks._merge_metadata``, so setting it here fixes both.
+        """
+        return "Supreme Court" if "/judjuris/" in urlparse(url).path else None
 
     @staticmethod
     def _normalize_case_number(text: str) -> str | None:
