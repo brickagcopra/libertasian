@@ -91,6 +91,26 @@ const SOURCES: SourceSeed[] = [
       },
     ],
   },
+  {
+    // The Court's own issuances (A.M. rules, circulars, orders, bar matters),
+    // posted as WordPress posts with the issuance as a PDF. Category ids are
+    // mapped to document types in services/worker-service/src/fetchers/
+    // sc_issuances.py. Migration 20261211120000 creates the same rows.
+    name: 'Supreme Court Issuances',
+    type: 'official',
+    domain: 'sc.judiciary.gov.ph',
+    trustLevel: 'high',
+    fetchStrategy: 'crawler',
+    endpoints: [
+      {
+        endpointUrl:
+          'https://sc.judiciary.gov.ph/wp-json/wp/v2/posts?categories=57,56,58,55,59,1319,53',
+        contentTypeHint: 'application/pdf',
+        parserType: 'sc_issuances',
+        scheduleCron: '0 6 * * *', // daily at 6 AM
+      },
+    ],
+  },
 ];
 
 async function main() {

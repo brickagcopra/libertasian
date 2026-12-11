@@ -12,6 +12,7 @@ from .congress import CongressFetcher
 from .lawphil import LawphilFetcher
 from .lawphil_bar import LawphilBarFetcher
 from .official_gazette import OfficialGazetteFetcher
+from .sc_issuances import SCIssuancesFetcher
 from .supreme_court import SupremeCourtFetcher
 
 if TYPE_CHECKING:
@@ -25,6 +26,7 @@ FETCHER_REGISTRY: dict[str, type[BaseFetcher]] = {
     "lawphil_bar": LawphilBarFetcher,
     "official_gazette": OfficialGazetteFetcher,
     "congress": CongressFetcher,
+    "sc_issuances": SCIssuancesFetcher,
 }
 
 

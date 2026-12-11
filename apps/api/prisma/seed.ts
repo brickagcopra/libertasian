@@ -373,6 +373,7 @@ async function main() {
           { sourceKey: 'lawphil', cron: '0 3 * * *', enabled: true },
           { sourceKey: 'official_gazette', cron: '0 4 * * *', enabled: true },
           { sourceKey: 'congress', cron: '0 5 * * *', enabled: true },
+          { sourceKey: 'sc_issuances', cron: '0 6 * * *', enabled: true },
         ],
       },
       description:

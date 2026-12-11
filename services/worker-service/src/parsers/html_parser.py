@@ -111,6 +111,7 @@ def parse_legal_document(html: str, document_type: str = "decision") -> str:
 def extract_sections(
     text: str,
     document_type: str = "decision",
+    style: str | None = None,
 ) -> list[dict[str, Any]]:
     """Split legal document text into sections.
 
@@ -120,11 +121,18 @@ def extract_sections(
     Args:
         text: Cleaned plain text of the legal document.
         document_type: Type of document (affects section detection strategy).
+        style: ``"statute"`` or ``"decision"`` to choose the strategy
+            explicitly (a fetcher that knows its layout); None derives it
+            from ``document_type``.
 
     Returns:
         List of section dicts with keys: section_type, section_label,
         plain_text, ordering, token_count.
     """
+    if style == "statute":
+        return _extract_statute_sections(text)
+    if style == "decision":
+        return _extract_decision_sections(text)
     if document_type in ("statute", "executive_order", "republic_act"):
         return _extract_statute_sections(text)
 

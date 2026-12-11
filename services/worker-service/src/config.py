@@ -37,6 +37,9 @@ class Settings(BaseSettings):
 
     # Timeouts (seconds)
     ocr_request_timeout: int = 60
+    # PDF extraction OCRs image-only pages server-side, so a scanned
+    # multi-page issuance can take minutes rather than seconds.
+    ocr_pdf_timeout: int = 300
     quality_request_timeout: int = 30
     classify_request_timeout: int = 30
     citation_request_timeout: int = 30
