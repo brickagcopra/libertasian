@@ -17,6 +17,27 @@ export type BarSubjectCode =
   | 'taxation_law'
   | 'legal_ethics';
 
+/**
+ * Every BarSubjectCode as a value, for validators (`POST /search` `barSubject`).
+ * The `satisfies` + exhaustiveness check below keep it in step with the union.
+ */
+export const BAR_SUBJECT_CODES = [
+  'civil_law',
+  'commercial_law',
+  'criminal_law',
+  'labor_law',
+  'political_law',
+  'public_international_law',
+  'remedial_law',
+  'taxation_law',
+  'legal_ethics',
+] as const satisfies readonly BarSubjectCode[];
+
+// Compile error if a code is added to the union but not to the list above.
+type _MissingBarSubjectCode = Exclude<BarSubjectCode, (typeof BAR_SUBJECT_CODES)[number]>;
+const _barSubjectCodesExhaustive: [_MissingBarSubjectCode] extends [never] ? true : never = true;
+void _barSubjectCodesExhaustive;
+
 export interface BarSubject {
   code: BarSubjectCode;
   name: string;

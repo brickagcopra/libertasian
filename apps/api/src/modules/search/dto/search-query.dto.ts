@@ -13,6 +13,7 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  BAR_SUBJECT_CODES,
   COURT_VALUES,
   DOCUMENT_TYPE_VALUES,
   normalizeCourtKey,
@@ -24,6 +25,7 @@ import {
  */
 const DOCUMENT_TYPES: string[] = [...DOCUMENT_TYPE_VALUES];
 const COURTS: string[] = [...COURT_VALUES];
+const BAR_SUBJECTS: string[] = [...BAR_SUBJECT_CODES];
 
 /**
  * Corpora a single `POST /search` call may address. `documents` is the default
@@ -81,6 +83,17 @@ export class SearchQueryDto {
   @IsIn(COURTS)
   @IsOptional()
   court?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter by bar subject (the `bar_subjects` tags on the keyword index). ' +
+      'A subject-filtered search is keyword-only: the vector index carries no ' +
+      'subject tags, so blending in kNN neighbours would reintroduce other subjects.',
+    enum: BAR_SUBJECTS,
+  })
+  @IsIn(BAR_SUBJECTS)
+  @IsOptional()
+  barSubject?: string;
 
   @ApiPropertyOptional({ description: 'Filter by ponente' })
   @IsString()

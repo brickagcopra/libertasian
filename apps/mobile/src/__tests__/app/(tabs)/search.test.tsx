@@ -5,9 +5,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import type { SearchResultItem } from '@/features/search/types';
 
+let mockParams: Record<string, string | undefined> = {};
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: () => mockParams,
 }));
+
+// The real component streams an AI answer; these tests only need to know it
+// was handed the submitted question.
+jest.mock('@/features/search/components/ai-summary-results', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    AiSummaryResults: ({ query }: { query: string }) => <Text>{`AI answer for: ${query}`}</Text>,
+  };
+});
 
 const mockUseSearch = jest.fn();
 jest.mock('@/features/search/hooks/use-search', () => ({
@@ -85,6 +96,7 @@ function renderWithQuery() {
 describe('SearchRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockParams = {};
     // The generate affordance is entitlement-gated, so a test that expects to
     // find it has to say which account it is standing in.
     setEntitled();
@@ -154,5 +166,76 @@ describe('SearchRoute', () => {
     renderWithQuery();
 
     expect(mockUseDigestCount).toHaveBeenLastCalledWith('reyes', true);
+  });
+
+  describe('Ask mode (Home CTA and subject chips)', () => {
+    const ASK_PLACEHOLDER = 'Describe your legal concern…';
+
+    it('opens on the AI tab with general starter questions from the plain CTA', () => {
+      mockParams = { ask: '1', n: '1' };
+      const { getByPlaceholderText, getByText } = render(<SearchRoute />, {
+        wrapper: createWrapper(),
+      });
+
+      expect(getByPlaceholderText(ASK_PLACEHOLDER)).toBeTruthy();
+      expect(getByText('Try asking')).toBeTruthy();
+      expect(
+        getByText('My employer dismissed me without notice. What are my rights?'),
+      ).toBeTruthy();
+    });
+
+    it('streams an AI answer when a typed concern is submitted', () => {
+      mockParams = { ask: '1', n: '1' };
+      const { getByPlaceholderText, getByText } = render(<SearchRoute />, {
+        wrapper: createWrapper(),
+      });
+      const input = getByPlaceholderText(ASK_PLACEHOLDER);
+      fireEvent.changeText(input, 'Can my landlord evict me without notice?');
+      fireEvent(input, 'submitEditing');
+
+      expect(getByText('AI answer for: Can my landlord evict me without notice?')).toBeTruthy();
+    });
+
+    it('asks a starter question on tap', () => {
+      mockParams = { ask: '1', subject: 'labor_law', n: '2' };
+      const { getByText } = render(<SearchRoute />, { wrapper: createWrapper() });
+
+      fireEvent.press(getByText('What are the just causes for dismissing an employee?'));
+
+      expect(
+        getByText('AI answer for: What are the just causes for dismissing an employee?'),
+      ).toBeTruthy();
+    });
+
+    it('filters full-text search by the chosen subject until the pill is removed', () => {
+      mockParams = { ask: '1', subject: 'criminal_law', n: '3' };
+      const { getByText, getByLabelText, getByPlaceholderText } = render(<SearchRoute />, {
+        wrapper: createWrapper(),
+      });
+
+      expect(getByText('Criminal Law')).toBeTruthy();
+      expect(getByText('What is the difference between estafa and theft?')).toBeTruthy();
+
+      const input = getByPlaceholderText(ASK_PLACEHOLDER);
+      fireEvent.changeText(input, 'estafa');
+      fireEvent(input, 'submitEditing');
+      expect(mockUseSearch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: 'estafa', barSubject: 'criminal_law' }),
+        true,
+      );
+
+      fireEvent.press(getByLabelText('Remove Criminal Law filter'));
+      expect(mockUseSearch.mock.lastCall?.[0]).not.toHaveProperty('barSubject');
+    });
+
+    it('ignores an unknown subject code instead of sending it to the API', () => {
+      mockParams = { ask: '1', subject: 'mercantile_law', n: '4' };
+      const { getByPlaceholderText } = render(<SearchRoute />, { wrapper: createWrapper() });
+      const input = getByPlaceholderText(ASK_PLACEHOLDER);
+      fireEvent.changeText(input, 'carrier');
+      fireEvent(input, 'submitEditing');
+
+      expect(mockUseSearch.mock.lastCall?.[0]).not.toHaveProperty('barSubject');
+    });
   });
 });

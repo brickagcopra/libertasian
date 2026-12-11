@@ -11,7 +11,8 @@ export interface SearchFilters {
   grNo?: string;
   dateFrom?: string;
   dateTo?: string;
-  barSubjectCode?: string;
+  /** Shared BarSubjectCode; filters on the `bar_subjects` index tags (keyword-only). */
+  barSubject?: string;
   publishedOnly?: boolean;
   page?: number;
   limit?: number;

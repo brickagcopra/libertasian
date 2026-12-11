@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
+import type { TextInputInstance } from 'react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,6 +56,10 @@ export interface SearchScreenProps {
   recentlyViewedSlot?: ReactNode;
   /** Hide the "Cancel" button on the right of the search bar (used inside (tabs)/search). */
   hideCancel?: boolean;
+  /** Input placeholder; Ask mode uses "Describe your legal concern…". */
+  placeholder?: string;
+  /** Ref to the query input, so a route can focus it (Ask mode from Home). */
+  inputRef?: Ref<TextInputInstance>;
   activeTab?: TabBarItemId;
   onTabPress?: (id: TabBarItemId) => void;
 }
@@ -87,6 +92,8 @@ export function SearchScreen({
   historySlot,
   recentlyViewedSlot,
   hideCancel = false,
+  placeholder = 'Search cases, articles, statutes…',
+  inputRef,
   activeTab = 'search',
   onTabPress,
 }: SearchScreenProps) {
@@ -138,7 +145,7 @@ export function SearchScreen({
           <View
             style={{
               flex: 1,
-              height: 48,
+              height: 52,
               borderRadius: 14,
               backgroundColor: theme.surface,
               borderWidth: 1,
@@ -151,10 +158,11 @@ export function SearchScreen({
           >
             <Ionicons name="search" size={16} color={theme.ink} />
             <TextInput
+              ref={inputRef}
               value={effectiveQuery}
               onChangeText={setQuery}
               onSubmitEditing={onSubmitQuery}
-              placeholder="Search cases, articles, statutes…"
+              placeholder={placeholder}
               placeholderTextColor={theme.inkFaint}
               returnKeyType="search"
               autoCorrect={false}
@@ -162,7 +170,7 @@ export function SearchScreen({
               style={{
                 flex: 1,
                 fontFamily: 'Inter_400Regular',
-                fontSize: 14,
+                fontSize: 16,
                 color: theme.ink,
                 paddingVertical: 0,
               }}
