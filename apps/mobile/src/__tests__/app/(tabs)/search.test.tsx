@@ -184,6 +184,32 @@ describe('SearchRoute', () => {
       ).toBeTruthy();
     });
 
+    it('gives the concern a tall wrapping box, but keeps keyword search one line', () => {
+      mockParams = { ask: '1', n: '1' };
+      const ask = render(<SearchRoute />, { wrapper: createWrapper() });
+      const askInput = ask.getByPlaceholderText(ASK_PLACEHOLDER);
+      expect(askInput.props.multiline).toBe(true);
+      // Return must still submit, not insert a newline.
+      expect(askInput.props.submitBehavior).toBe('blurAndSubmit');
+      ask.unmount();
+
+      mockParams = {};
+      const plain = render(<SearchRoute />, { wrapper: createWrapper() });
+      expect(plain.getByPlaceholderText(SEARCH_PLACEHOLDER).props.multiline).toBe(false);
+    });
+
+    it('keeps the subject pill visible while a concern is being typed', () => {
+      mockParams = { ask: '1', subject: 'criminal_law', n: '9' };
+      const { getByPlaceholderText, getByLabelText, queryByText } = render(<SearchRoute />, {
+        wrapper: createWrapper(),
+      });
+      fireEvent.changeText(getByPlaceholderText(ASK_PLACEHOLDER), 'Can I sue for cyber libel?');
+
+      // Starters are gone once typing starts, but the filter is still shown.
+      expect(queryByText('Try asking')).toBeNull();
+      expect(getByLabelText('Remove Criminal Law filter')).toBeTruthy();
+    });
+
     it('streams an AI answer when a typed concern is submitted', () => {
       mockParams = { ask: '1', n: '1' };
       const { getByPlaceholderText, getByText } = render(<SearchRoute />, {

@@ -190,8 +190,8 @@ export default function SearchRoute() {
           paddingVertical: 7,
         }}
       >
-        <Ionicons name={subject.icon} size={15} color={theme.accent} />
-        <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 14, color: theme.accent }}>
+        <Ionicons name={subject.icon} size={15} color={theme.ink} />
+        <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 14, color: theme.ink }}>
           {subject.label}
         </Text>
         <Pressable
@@ -200,7 +200,7 @@ export default function SearchRoute() {
           accessibilityRole="button"
           accessibilityLabel={`Remove ${subject.label} filter`}
         >
-          <Ionicons name="close-circle" size={17} color={theme.accent} />
+          <Ionicons name="close-circle" size={17} color={theme.inkSoft} />
         </Pressable>
       </View>
       <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 13, color: theme.inkSoft }}>
@@ -232,7 +232,7 @@ export default function SearchRoute() {
           fontSize: 12,
           letterSpacing: 0.6,
           textTransform: 'uppercase',
-          color: theme.accent,
+          color: theme.inkSoft,
           marginBottom: 10,
         }}
       >
@@ -400,6 +400,7 @@ export default function SearchRoute() {
       }}
       hideCancel
       inputRef={inputRef}
+      tallInput={askMode}
       placeholder={askMode ? 'Describe your legal concern…' : 'Search cases, articles, statutes…'}
       filters={SEARCH_FILTER_LABELS}
       activeFilter={activeFilter}
@@ -407,7 +408,11 @@ export default function SearchRoute() {
       results={results}
       onPressResult={(id) => router.push(`/reader/${id}`)}
       renderResultAction={renderResultAction}
-      belowFiltersSlot={tabBarSlot}
+      belowFiltersSlot={
+        // While a concern is being typed (not yet submitted) the starters slot
+        // is gone, so show the pill here: the subject filter stays visible.
+        tabBarSlot ?? (askMode && query.trim() && subjectPill ? subjectPill : null)
+      }
       customResults={customResults}
       historySlot={historySlot}
       recentlyViewedSlot={recentlyViewedSlot}

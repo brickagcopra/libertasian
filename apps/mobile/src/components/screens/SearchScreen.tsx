@@ -60,6 +60,11 @@ export interface SearchScreenProps {
   placeholder?: string;
   /** Ref to the query input, so a route can focus it (Ask mode from Home). */
   inputRef?: Ref<TextInputInstance>;
+  /**
+   * Ask mode: a two-line box (twice the normal height) so a described
+   * situation fits, wrapping instead of scrolling sideways.
+   */
+  tallInput?: boolean;
   activeTab?: TabBarItemId;
   onTabPress?: (id: TabBarItemId) => void;
 }
@@ -94,6 +99,7 @@ export function SearchScreen({
   hideCancel = false,
   placeholder = 'Search cases, articles, statutes…',
   inputRef,
+  tallInput = false,
   activeTab = 'search',
   onTabPress,
 }: SearchScreenProps) {
@@ -145,18 +151,24 @@ export function SearchScreen({
           <View
             style={{
               flex: 1,
-              height: 52,
+              height: tallInput ? 104 : 52,
               borderRadius: 14,
               backgroundColor: theme.surface,
               borderWidth: 1,
               borderColor: theme.line,
               flexDirection: 'row',
-              alignItems: 'center',
+              alignItems: tallInput ? 'flex-start' : 'center',
               paddingHorizontal: 14,
+              paddingVertical: tallInput ? 14 : 0,
               gap: 10,
             }}
           >
-            <Ionicons name="search" size={16} color={theme.ink} />
+            <Ionicons
+              name="search"
+              size={16}
+              color={theme.ink}
+              style={tallInput ? { marginTop: 3 } : undefined}
+            />
             <TextInput
               ref={inputRef}
               value={effectiveQuery}
@@ -165,6 +177,11 @@ export function SearchScreen({
               placeholder={placeholder}
               placeholderTextColor={theme.inkFaint}
               returnKeyType="search"
+              multiline={tallInput}
+              // Multiline inputs insert a newline on Return by default; keep
+              // Return as "submit" so Ask behaves like the one-line search.
+              submitBehavior={tallInput ? 'blurAndSubmit' : undefined}
+              textAlignVertical={tallInput ? 'top' : 'center'}
               autoCorrect={false}
               autoCapitalize="none"
               style={{
@@ -173,6 +190,7 @@ export function SearchScreen({
                 fontSize: 16,
                 color: theme.ink,
                 paddingVertical: 0,
+                ...(tallInput ? { height: '100%', lineHeight: 22 } : {}),
               }}
             />
             {effectiveQuery ? (
