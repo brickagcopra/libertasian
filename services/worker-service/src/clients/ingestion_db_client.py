@@ -379,11 +379,20 @@ def get_document_for_validation(doc_id: str) -> dict[str, Any] | None:
     with get_connection() as conn, \
             conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute(
-            """SELECT id, title, document_type, court, decision_date,
-                      gr_no, status, truthfulness_status, is_published,
-                      is_official, source_id, checksum
-               FROM legal_documents
-               WHERE id = %s""",
+            """SELECT d.id, d.title, d.document_type, d.court, d.decision_date,
+                      d.gr_no, d.status, d.truthfulness_status, d.is_published,
+                      d.is_official, d.source_id, d.checksum,
+                      (SELECT CASE
+                                WHEN jsonb_typeof(v.extracted_json -> 'ocr_confidence')
+                                     = 'number'
+                                THEN (v.extracted_json ->> 'ocr_confidence')::float
+                              END
+                         FROM legal_document_versions v
+                        WHERE v.legal_document_id = d.id
+                        ORDER BY v.created_at DESC
+                        LIMIT 1) AS ocr_confidence
+               FROM legal_documents d
+               WHERE d.id = %s""",
             (doc_id,),
         )
         row = cur.fetchone()

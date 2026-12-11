@@ -28,6 +28,11 @@ describe('search filter chips', () => {
         'resolution',
         'administrative_matter',
         'administrative_case',
+        'administrative_circular',
+        'sc_administrative_order',
+        'memorandum_order',
+        'oca_circular',
+        'bar_matter',
       ],
     });
     expect(documentTypeFilter('Statutes').documentType).toContain('republic_act');

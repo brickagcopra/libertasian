@@ -1,5 +1,35 @@
 # Completed Tasks
 
+## 2026-12-11 — LLM cost review, tester feedback (PR #566), ingestion diagnosis (PR #567)
+- [x] Cheaper Inference evaluated and rejected (unidentified "free" models, default content retention, no SLA; saving ≈ $10–25/mo). OpenAI Flex/Batch job map recorded in pending-tasks.
+- [x] PR #566 opened: home "What is your legal concern?" CTA → Ask mode (AI answer), subject chips + starters, `POST /search` `barSubject` filter (keyword-only), larger home text. API search specs 100/100, mobile 2241/2241, tsc clean.
+- [x] Prod diagnosis: the 11-04 "stall" was upstream quiet (26 SC decisions auto-published 12-11). 8,938 drafts are blocked only by missing court; Lawphil courts mislabeled by text extraction. PR #567 opened (court from /judjuris/ URL, 66 tests pass). Data repair awaits user approval.
+- [x] PR #567 merged + deployed; 29,665 Lawphil rows repaired to Supreme Court (audited); OpenSearch court fields updated; draft publish backfill finished 15:49Z (44,006 published, 1 draft left for review, index complete).
+- [x] SC issuances crawler built, PR #568 merged (99bbf877) and deployed 2026-12-11 19:05Z: migration 20261211120000 applied, api/web/worker-service/worker-beat rebuilt (all healthy), nginx reloaded. Verified on prod: endpoint row active (0 6 * * *), schedule entry present, in-container discover returned 202 candidates over the bundled TLS chain.
+
+## 2026-12-05 — Cancel-at-period-end fix (PR #565, merged f8584a61, deployed) + web paywall ON
+- [x] cancelSubscription records REQUEST_CANCEL/CANCEL_IMMEDIATELY before gateway deactivate; handlePlanDeactivated leaves CANCELLING rows with a future currentPeriodEnd alone (cancellation_end event ends them). Billing note links App Store + Play.
+- [x] Prod `.env`: PAYWALL_ENFORCED_WEB=true (backup `.env.bak-20261205-webpaywall`). Free web accounts now see only the statutory corpus; decisions (43,833) and bar exam material are gated, upsell → /pricing → billing note → mobile apps. Admins bypass, so verify as a free account.
+
+## 2026-12-04 — Store status + web checkout off (PR #564, merged 51abdb79, deployed)
+- [x] Verified live: 1.0.5 is in production on BOTH stores (Play production "Available on Google Play", released Nov 22, PH+US; iOS 1.0.5 Review Completed / Ready for Distribution). Play listing: play.google.com/store/apps/details?id=com.libertasian.app (developer shown as "Brick Agcopra" — personal account).
+- [x] New users since 2026-11-25: 4, all Google sign-in, all email-verified, all on Free, all on web (Chrome).
+- [x] Found prod XENDIT_SECRET_KEY is a TEST key (`xnd_development_`); a web user "bought" Edu via the sandbox on 2026-12-01 (no money moved). `WEB_CHECKOUT_ENABLED` (default false) now 503s POST /billing/checkout, /checkout/preview, /authorize; web billing page hides Upgrade/Change Plan, ignores ?plan=, points to the mobile apps. Verified on prod in the browser.
+
+## 2026-11-23 — Test accounts out of admin counts (PR #562) + mobile 1.0.6 (PR #563)
+- [x] `common/utils/test-accounts.ts` (domains: cloudtestlabaccounts.com = Google Play pre-launch / Firebase Test Lab robots). Admin Users list hides them by default ("Show test accounts" checkbox / ?includeTestAccounts=true); customer summary (orgs by billing owner, sign-ups, seats), DAU/WAU/MAU and retention cohorts exclude them. Already-stored daily aggregates are not recomputed.
+- [x] app.json 1.0.6 (1.0.5 is in review); EAS build iOS 1.0.6 b42 + Android 1.0.6 vC25 started with auto-submit to TestFlight / Play internal.
+- [x] Prod deploy of #561 caused ~1 min of 502s (nginx cached old container IPs); fixed with `nginx -s reload`, now part of the deploy recipe.
+
+## 2026-11-23 — Require a verified email before password sign-in (PR #561, merged 1b89a634)
+- [x] Diagnosis (prod): 28 of 37 password sign-ups unverified (no paying users, only 1 live session); code emails WERE delivered (Brevo SMTP logs). Cause: mobile had no code screen (register -> "check your email, then sign in" -> login) and login ignored email_verified. Google/Apple sign-ups are provider-verified.
+- [x] API behind EMAIL_VERIFICATION_REQUIRED (Joi default false): unverified password login -> 400 `{code:'EMAIL_NOT_VERIFIED'}` + fresh code (60s cooldown, not counted as a credential failure); refresh revokes the family of an unverified user. 400 chosen because pre-#561 mobile builds mask 403 and show "Invalid email or password" for 401.
+- [x] Email: "Verify my email" link `APP_URL/verify-email#email=..&code=..` (fragment: never reaches server logs). Code TTL still 15 min.
+- [x] Web: login routes EMAIL_NOT_VERIFIED to /verify-email (keeps ?from=); verify page reads the fragment, auto-submits, strips it.
+- [x] Mobile: `(auth)/verify-email.tsx` (oneTimeCode autofill, auto-submit, resend 60s); register and refused login route there. Ships with the next store build (after 1.0.5).
+- [x] Admin: Users list "Email verified/unverified" filter; detail sheet Resend code / Mark verified (POST admin/users/:id/resend-verification | mark-email-verified, admin:users + MFA, audited `admin.user.*`).
+- [x] Tests: API 5661 pass (6 new gate tests), web 2221 pass, mobile auth screens 53 pass; CI 21/21.
+
 ## 2026-11-22 — Device limits phase 2c: account-sharing signal (branch feature/device-limits-phase-2-sharing-signal)
 - [x] Measured prod first (read-only, last 30d): 146 token_refresh + 41 sign-ins, 100% carry geo but unknown cities are '' not NULL; 18 user-days, all at 1 place; 0 impossible-travel jumps. Thresholds therefore uncalibrated -> advisory only.
 - [x] API `modules/users/account-sharing/`: pure `assessSharing` (places = city -> region -> country, blanks ignored; impossible travel = consecutive events >500 km apart at >900 km/h; no IP counting), `AccountSharingService.report(hours)` over login_events (success types + token_refresh, 100k row cap), `GET /admin/users/sharing-signals?hours=1..168` (admin:users, MFA), daily cron 00:00 UTC (08:00 Manila): audit `security.account_sharing_suspected` per account + `sendSecurityAlert` email to admin:users staff (user id prefix only, no emails in the email). Env: SHARING_ALERT_ENABLED (default true), SHARING_WINDOW_HOURS=24, SHARING_MIN_PLACES=4, SHARING_MIN_JUMP_KM=500, SHARING_MAX_SPEED_KMH=900.
