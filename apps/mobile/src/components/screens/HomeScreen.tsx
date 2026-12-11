@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -13,6 +14,12 @@ export interface HomeFeedItem {
   headline: string;
   minutes: number;
   byline?: string;
+}
+
+export interface HomeSubjectChip {
+  code: string;
+  label: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
 }
 
 export interface HomeScreenProps {
@@ -32,6 +39,11 @@ export interface HomeScreenProps {
   onProfilePress?: () => void;
   /** Tapping the search bar affordance (navigates to the Search tab). */
   onSearchPress?: () => void;
+  /** Primary CTA, "What is your legal concern?" — opens Ask mode (AI answer). */
+  onAskPress?: () => void;
+  /** Subject chips under the CTA. Rendered only when `onSubjectPress` is set. */
+  subjects?: readonly HomeSubjectChip[];
+  onSubjectPress?: (code: string) => void;
   /**
    * Opens Deep Research. The card renders ONLY when this is set — the route
    * omits it when the surface is hidden for this account, so a hidden feature
@@ -75,6 +87,9 @@ export function HomeScreen({
   onPressFeedItem,
   onProfilePress,
   onSearchPress,
+  onAskPress,
+  subjects = [],
+  onSubjectPress,
   onDeepResearchPress,
   activeTab = 'home',
   onTabPress,
@@ -96,7 +111,7 @@ export function HomeScreen({
         {/* Greeting + avatar */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View>
-            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 13, color: theme.inkSoft }}>
+            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 15, color: theme.inkSoft }}>
               {greetingDate}
             </Text>
             <Text
@@ -135,7 +150,110 @@ export function HomeScreen({
 
         <View style={{ height: 18 }} />
 
-        {/* Search entry — navigation affordance, not a live input */}
+        {/* Primary CTA — leads into Ask mode, where a question gets an AI answer */}
+        <Pressable
+          onPress={onAskPress}
+          accessibilityRole="button"
+          accessibilityLabel="What is your legal concern? Ask a question"
+          testID="home-ask-cta"
+          style={{
+            backgroundColor: theme.accent,
+            borderRadius: 20,
+            paddingHorizontal: 18,
+            paddingVertical: 18,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 14,
+              backgroundColor: 'rgba(255,255,255,0.18)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="chatbubble-ellipses-outline" size={24} color={theme.accentInk} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                fontFamily: theme.serif,
+                fontSize: 22,
+                lineHeight: 26,
+                letterSpacing: -0.4,
+                color: theme.accentInk,
+              }}
+            >
+              What is your legal concern?
+            </Text>
+            <Text
+              style={{
+                fontFamily: 'Inter_400Regular',
+                fontSize: 15,
+                lineHeight: 20,
+                color: theme.accentInk,
+                opacity: 0.85,
+                marginTop: 4,
+              }}
+            >
+              Ask in plain words. Answers cite Philippine law and jurisprudence.
+            </Text>
+          </View>
+          <Ionicons name="arrow-forward" size={22} color={theme.accentInk} />
+        </Pressable>
+
+        {onSubjectPress && subjects.length > 0 ? (
+          <>
+            <View style={{ height: 18 }} />
+            <Text
+              style={{
+                fontFamily: 'Inter_700Bold',
+                fontSize: 12,
+                letterSpacing: 0.8,
+                textTransform: 'uppercase',
+                color: theme.inkSoft,
+                marginBottom: 10,
+              }}
+            >
+              Or start with a subject
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} testID="home-subject-chips">
+              {subjects.map((subject) => (
+                <Pressable
+                  key={subject.code}
+                  onPress={() => onSubjectPress(subject.code)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ask about ${subject.label}`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    minHeight: 44,
+                    backgroundColor: theme.surface,
+                    borderWidth: 1,
+                    borderColor: theme.line,
+                    borderRadius: 22,
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                  }}
+                >
+                  <Ionicons name={subject.icon} size={18} color={theme.accent} />
+                  <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 15, color: theme.ink }}>
+                    {subject.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        <View style={{ height: 14 }} />
+
+        {/* Secondary: keyword search — navigation affordance, not a live input */}
         <Pressable
           onPress={onSearchPress}
           accessibilityRole="button"
@@ -144,21 +262,22 @@ export function HomeScreen({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
+            minHeight: 50,
             backgroundColor: theme.surface,
             borderWidth: 1,
             borderColor: theme.line,
             borderRadius: 16,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
+            paddingHorizontal: 16,
+            paddingVertical: 13,
           }}
         >
-          <Ionicons name="search-outline" size={18} color={theme.inkFaint} />
-          <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: theme.inkSoft }}>
+          <Ionicons name="search-outline" size={20} color={theme.inkFaint} />
+          <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 16, color: theme.inkSoft }}>
             Search cases, codals, digests…
           </Text>
         </Pressable>
 
-        <View style={{ height: 18 }} />
+        <View style={{ height: 22 }} />
 
         {/* Daily brief card */}
         <View
@@ -186,7 +305,7 @@ export function HomeScreen({
             <Text
               style={{
                 fontFamily: 'Inter_600SemiBold',
-                fontSize: 11,
+                fontSize: 12,
                 letterSpacing: 1,
                 textTransform: 'uppercase',
                 color: theme.pillInk,
@@ -198,8 +317,8 @@ export function HomeScreen({
             <Text
               style={{
                 fontFamily: theme.serif,
-                fontSize: 24,
-                lineHeight: 26.4,
+                fontSize: 26,
+                lineHeight: 29,
                 letterSpacing: -0.6,
                 color: theme.pillInk,
                 marginTop: 6,
@@ -213,8 +332,8 @@ export function HomeScreen({
                 onPress={brief.onRead}
                 style={{
                   backgroundColor: theme.accent,
-                  paddingVertical: 8,
-                  paddingHorizontal: 14,
+                  paddingVertical: 11,
+                  paddingHorizontal: 18,
                   borderRadius: 10,
                 }}
               >
@@ -222,17 +341,18 @@ export function HomeScreen({
                   style={{
                     color: theme.accentInk,
                     fontFamily: 'Inter_600SemiBold',
-                    fontSize: 13,
+                    fontSize: 15,
                   }}
                 >
                   Read brief →
                 </Text>
               </Pressable>
+              {brief.onSkip ? (
               <Pressable
                 onPress={brief.onSkip}
                 style={{
-                  paddingVertical: 8,
-                  paddingHorizontal: 12,
+                  paddingVertical: 11,
+                  paddingHorizontal: 16,
                   borderRadius: 10,
                   borderWidth: 1,
                   borderColor: 'rgba(255,255,255,0.18)',
@@ -242,12 +362,13 @@ export function HomeScreen({
                   style={{
                     color: theme.pillInk,
                     fontFamily: 'Inter_500Medium',
-                    fontSize: 13,
+                    fontSize: 15,
                   }}
                 >
                   Skip
                 </Text>
               </Pressable>
+              ) : null}
             </View>
           </View>
         </View>
@@ -284,13 +405,13 @@ export function HomeScreen({
                 <Ionicons name="layers-outline" size={20} color={theme.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: theme.serif, fontSize: 18, color: theme.ink }}>
+                <Text style={{ fontFamily: theme.serif, fontSize: 20, color: theme.ink }}>
                   Deep Research
                 </Text>
                 <Text
                   style={{
                     fontFamily: 'Inter_400Regular',
-                    fontSize: 13,
+                    fontSize: 15,
                     color: theme.inkSoft,
                     marginTop: 2,
                   }}
@@ -319,10 +440,10 @@ export function HomeScreen({
           }}
         >
           <View>
-            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 12, color: theme.inkSoft }}>
+            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: theme.inkSoft }}>
               Reading streak
             </Text>
-            <Text style={{ fontFamily: theme.serif, fontSize: 20, color: theme.ink }}>
+            <Text style={{ fontFamily: theme.serif, fontSize: 22, color: theme.ink }}>
               {streakDays} days <Text style={{ color: theme.accent }}>🔥</Text>
             </Text>
           </View>
@@ -369,7 +490,7 @@ export function HomeScreen({
           <Text
             style={{
               fontFamily: theme.serif,
-              fontSize: 22,
+              fontSize: 24,
               letterSpacing: -0.4,
               color: theme.ink,
             }}
@@ -377,7 +498,7 @@ export function HomeScreen({
             For you
           </Text>
           <Pressable onPress={onSeeAllFeed}>
-            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 13, color: theme.inkSoft }}>
+            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 15, color: theme.inkSoft }}>
               See all
             </Text>
           </Pressable>
@@ -422,7 +543,7 @@ export function HomeScreen({
                     style={{
                       color: theme.accentInk,
                       fontFamily: 'Inter_700Bold',
-                      fontSize: 11,
+                      fontSize: 12,
                       letterSpacing: 0.4,
                       textTransform: 'uppercase',
                     }}
@@ -433,8 +554,8 @@ export function HomeScreen({
                 <Text
                   style={{
                     fontFamily: theme.serif,
-                    fontSize: 19,
-                    lineHeight: 21.85,
+                    fontSize: 21,
+                    lineHeight: 24.5,
                     letterSpacing: -0.3,
                     color: theme.pillInk,
                     marginTop: 10,
@@ -454,7 +575,7 @@ export function HomeScreen({
                   <Text
                     style={{
                       fontFamily: 'Inter_400Regular',
-                      fontSize: 12,
+                      fontSize: 14,
                       color: theme.pillInk,
                       opacity: 0.7,
                     }}
@@ -463,11 +584,11 @@ export function HomeScreen({
                   </Text>
                   {item.byline ? (
                     <>
-                      <Text style={{ color: theme.pillInk, opacity: 0.7, fontSize: 12 }}>·</Text>
+                      <Text style={{ color: theme.pillInk, opacity: 0.7, fontSize: 14 }}>·</Text>
                       <Text
                         style={{
                           fontFamily: 'Inter_400Regular',
-                          fontSize: 12,
+                          fontSize: 14,
                           color: theme.pillInk,
                           opacity: 0.7,
                         }}
@@ -482,8 +603,8 @@ export function HomeScreen({
                     onPress={() => onPressFeedItem?.(item.id)}
                     style={{
                       backgroundColor: theme.accent,
-                      paddingVertical: 8,
-                      paddingHorizontal: 14,
+                      paddingVertical: 11,
+                      paddingHorizontal: 18,
                       borderRadius: 10,
                     }}
                   >
@@ -491,7 +612,7 @@ export function HomeScreen({
                       style={{
                         color: theme.accentInk,
                         fontFamily: 'Inter_600SemiBold',
-                        fontSize: 13,
+                        fontSize: 15,
                       }}
                     >
                       Read →

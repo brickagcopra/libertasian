@@ -238,6 +238,7 @@ export interface SearchOptions {
   filters?: {
     documentType?: string | string[];
     court?: string;
+    barSubject?: string;
     ponente?: string;
     sourceId?: string;
     grNo?: string;
@@ -1037,6 +1038,9 @@ export class OpenSearchService implements OnModuleInit {
       // otherwise kept byte-for-byte, but a filter that silently matches
       // nothing is not behaviour worth preserving behind the rollback flag.
       filter.push({ term: { court_key: filters.court } });
+    }
+    if (filters?.barSubject) {
+      filter.push({ term: { bar_subjects: filters.barSubject } });
     }
     if (filters?.ponente) {
       filter.push({ term: { ponente: filters.ponente } });

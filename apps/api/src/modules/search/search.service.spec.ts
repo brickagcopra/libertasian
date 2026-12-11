@@ -289,6 +289,39 @@ describe('SearchService', () => {
       );
     });
 
+    it('keeps a bar-subject search keyword-only (the vector index has no subject tags)', async () => {
+      redisService.get.mockResolvedValue(null);
+      openSearchService.searchKeyword.mockResolvedValue(mockBm25Result);
+      embeddingClientService.embed.mockResolvedValue([0.1, 0.2, 0.3]);
+      openSearchService.searchVector.mockResolvedValue(mockKnnResult);
+      redisService.set.mockResolvedValue(undefined);
+
+      const result = await service.search({ ...searchDto, barSubject: 'criminal_law' });
+
+      expect(result.meta.searchType).toBe('keyword_only');
+      expect(openSearchService.searchKeyword).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filters: expect.objectContaining({ barSubject: 'criminal_law' }),
+        }),
+      );
+      expect(embeddingClientService.embed).not.toHaveBeenCalled();
+      expect(openSearchService.searchVector).not.toHaveBeenCalled();
+    });
+
+    it('caches subject-filtered and unfiltered searches under different keys', async () => {
+      redisService.get.mockResolvedValue(null);
+      openSearchService.searchKeyword.mockResolvedValue(mockBm25Result);
+      embeddingClientService.embed.mockResolvedValue(null);
+      redisService.set.mockResolvedValue(undefined);
+
+      await service.search(searchDto);
+      await service.search({ ...searchDto, barSubject: 'labor_law' });
+
+      const keys = redisService.get.mock.calls.map((call) => call[0]);
+      expect(keys).toHaveLength(2);
+      expect(keys[0]).not.toBe(keys[1]);
+    });
+
     it('should fall back to BM25-only when embedding service returns null', async () => {
       redisService.get.mockResolvedValue(null);
       openSearchService.searchKeyword.mockResolvedValue(mockBm25Result);

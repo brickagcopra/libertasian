@@ -239,6 +239,15 @@ describe('buildKeywordQueryBody — filters', () => {
     expect(clauses).not.toContainEqual({ term: { court: 'supreme_court' } });
   });
 
+  it('filters bar subject on the bar_subjects keyword field', () => {
+    const bool = walk(bodyFor('estafa', { filters: { barSubject: 'criminal_law' } })).find(
+      (node) => 'filter' in node,
+    );
+    const clauses = bool?.['filter'] as Record<string, unknown>[];
+
+    expect(clauses).toContainEqual({ term: { bar_subjects: 'criminal_law' } });
+  });
+
   it('emits the dedup suppression must_not only when IDs are supplied', () => {
     const withIds = walk(bodyFor('estafa', { excludeDocumentIds: ['a', 'b'] }));
     expect(withIds).toContainEqual({ terms: { document_id: ['a', 'b'] } });

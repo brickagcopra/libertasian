@@ -119,6 +119,34 @@ describe('HomeRoute', () => {
     expect(router.push).toHaveBeenCalledWith('/(tabs)/search');
   });
 
+  it('routes "What is your legal concern?" into Ask mode (AI answer) with no subject', () => {
+    const { getByText } = render(<HomeRoute />);
+    fireEvent.press(getByText('What is your legal concern?'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(tabs)/search',
+      params: expect.objectContaining({ ask: '1', n: expect.any(String) }),
+    });
+    const [href] = (router.push as jest.Mock).mock.lastCall as [{ params: object }];
+    expect(href.params).not.toHaveProperty('subject');
+  });
+
+  it('routes a subject chip into Ask mode with its shared bar-subject code', () => {
+    const { getByText } = render(<HomeRoute />);
+    for (const label of ['Criminal Law', 'Taxation', 'Labor Law']) {
+      expect(getByText(label)).toBeTruthy();
+    }
+    fireEvent.press(getByText('Taxation'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(tabs)/search',
+      params: expect.objectContaining({ ask: '1', subject: 'taxation_law' }),
+    });
+  });
+
+  it('omits the brief "Skip" button when it has no handler', () => {
+    const { queryByText } = render(<HomeRoute />);
+    expect(queryByText('Skip')).toBeNull();
+  });
+
   it('routes the brief CTA to the brief item route', () => {
     // Brief item is a digest in our fixture, so the CTA must route to /digest/:id.
     const { getByText } = render(<HomeRoute />);

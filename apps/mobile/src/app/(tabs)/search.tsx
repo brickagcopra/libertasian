@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, Text, View, type TextInputInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  GENERAL_STARTERS,
+  concernSubjectFor,
+  type ConcernSubject,
+} from '@/features/home/legal-concerns';
 import { useFreemiumSurfaces } from '@/features/entitlements/use-freemium-surfaces';
 import { useTabBarNav } from '@/features/navigation/use-tab-bar-nav';
 import {
@@ -63,6 +68,32 @@ export default function SearchRoute() {
     DEFAULT_SEARCH_FILTER_LABEL,
   );
   const [searchTab, setSearchTab] = useState<SearchTab>('fulltext');
+  const [subject, setSubject] = useState<ConcernSubject | undefined>(undefined);
+  const inputRef = useRef<TextInputInstance>(null);
+
+  // Ask mode entry from Home (`askHref`): the CTA and the subject chips land
+  // here on the AI Summary tab, so submitting a question streams an AI answer.
+  // Keyed on the per-tap nonce `n` because this tab screen stays mounted.
+  const params = useLocalSearchParams<{ ask?: string; subject?: string; n?: string }>();
+  useEffect(() => {
+    if (params.ask !== '1') return;
+    const nextSubject = concernSubjectFor(params.subject);
+    setSearchTab('ai-summary');
+    setQuery('');
+    setSubmittedQuery('');
+    setSubject(nextSubject);
+    // Focus only for the plain CTA: from a subject chip the starter questions
+    // are the point, and the keyboard would cover them.
+    if (nextSubject) return undefined;
+    const timer = setTimeout(() => inputRef.current?.focus(), 250);
+    return () => clearTimeout(timer);
+  }, [params.ask, params.subject, params.n]);
+
+  const askMode = searchTab === 'ai-summary';
+  const askQuestion = (question: string) => {
+    setQuery(question);
+    setSubmittedQuery(question);
+  };
 
   const { history, addEntry, removeEntry, clearHistory } = useSearchHistory();
   const { recentlyViewed } = useRecentlyViewed();
@@ -72,9 +103,10 @@ export default function SearchRoute() {
     () => ({
       query: submittedQuery,
       ...documentTypeFilter(activeFilter),
+      ...(subject ? { barSubject: subject.code } : {}),
       limit: 20,
     }),
-    [submittedQuery, activeFilter],
+    [submittedQuery, activeFilter, subject],
   );
 
   const { data } = useSearch(filters, submittedQuery.trim().length > 0);
@@ -142,14 +174,99 @@ export default function SearchRoute() {
         </Pressable>
       );
 
+  // Active subject, removable. The subject narrows Full Text results; the
+  // AI answer is not subject-scoped, which the caption says outright.
+  const subjectPill = subject ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          backgroundColor: theme.accentSoft,
+          borderRadius: 18,
+          paddingLeft: 12,
+          paddingRight: 8,
+          paddingVertical: 7,
+        }}
+      >
+        <Ionicons name={subject.icon} size={15} color={theme.ink} />
+        <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 14, color: theme.ink }}>
+          {subject.label}
+        </Text>
+        <Pressable
+          onPress={() => setSubject(undefined)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${subject.label} filter`}
+        >
+          <Ionicons name="close-circle" size={17} color={theme.inkSoft} />
+        </Pressable>
+      </View>
+      <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 13, color: theme.inkSoft }}>
+        Filters Full Text results
+      </Text>
+    </View>
+  ) : null;
+
   // SearchTabBar slot — tabs only meaningful once a query is submitted.
   const tabBarSlot = submittedQuery.trim() ? (
-    <SearchTabBar
-      activeTab={searchTab}
-      onTabChange={setSearchTab}
-      resultCount={items.length}
-      query={submittedQuery}
-    />
+    <View style={{ gap: 12 }}>
+      {subjectPill}
+      <SearchTabBar
+        activeTab={searchTab}
+        onTabChange={setSearchTab}
+        resultCount={items.length}
+        query={submittedQuery}
+      />
+    </View>
+  ) : null;
+
+  const starters = subject?.starters ?? GENERAL_STARTERS;
+  const startersSlot = askMode ? (
+    <View>
+      {subjectPill ? <View style={{ marginBottom: 16 }}>{subjectPill}</View> : null}
+      <Text
+        style={{
+          fontFamily: 'Inter_700Bold',
+          fontSize: 12,
+          letterSpacing: 0.6,
+          textTransform: 'uppercase',
+          color: theme.inkSoft,
+          marginBottom: 10,
+        }}
+      >
+        Try asking
+      </Text>
+      <View style={{ gap: 10 }}>
+        {starters.map((question) => (
+          <Pressable
+            key={question}
+            onPress={() => askQuestion(question)}
+            accessibilityRole="button"
+            accessibilityLabel={`Ask: ${question}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              backgroundColor: theme.surface,
+              borderWidth: 1,
+              borderColor: theme.line,
+              borderRadius: 14,
+              paddingHorizontal: 14,
+              paddingVertical: 14,
+            }}
+          >
+            <Ionicons name="sparkles-outline" size={18} color={theme.accent} />
+            <Text
+              style={{ flex: 1, fontFamily: 'Inter_500Medium', fontSize: 16, lineHeight: 22, color: theme.ink }}
+            >
+              {question}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
   ) : null;
 
   // Replace results list when on a non-fulltext tab.
@@ -161,7 +278,7 @@ export default function SearchRoute() {
   }
 
   // Empty-query slots: recent searches + recently viewed.
-  const historySlot = history.length > 0 ? (
+  const recentSearchesSlot = history.length > 0 ? (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <Text
@@ -220,6 +337,14 @@ export default function SearchRoute() {
     </View>
   ) : null;
 
+  const historySlot =
+    startersSlot && recentSearchesSlot ? (
+      <View style={{ gap: 22 }}>
+        {startersSlot}
+        {recentSearchesSlot}
+      </View>
+    ) : (startersSlot ?? recentSearchesSlot);
+
   const recentlyViewedSlot = recentlyViewed.length > 0 ? (
     <View>
       <Text
@@ -274,13 +399,20 @@ export default function SearchRoute() {
         setSubmittedQuery('');
       }}
       hideCancel
+      inputRef={inputRef}
+      tallInput={askMode}
+      placeholder={askMode ? 'Describe your legal concern…' : 'Search cases, articles, statutes…'}
       filters={SEARCH_FILTER_LABELS}
       activeFilter={activeFilter}
       onFilterChange={setActiveFilter}
       results={results}
       onPressResult={(id) => router.push(`/reader/${id}`)}
       renderResultAction={renderResultAction}
-      belowFiltersSlot={tabBarSlot}
+      belowFiltersSlot={
+        // While a concern is being typed (not yet submitted) the starters slot
+        // is gone, so show the pill here: the subject filter stays visible.
+        tabBarSlot ?? (askMode && query.trim() && subjectPill ? subjectPill : null)
+      }
       customResults={customResults}
       historySlot={historySlot}
       recentlyViewedSlot={recentlyViewedSlot}

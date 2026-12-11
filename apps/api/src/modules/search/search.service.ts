@@ -598,6 +598,7 @@ export class SearchService {
     const filters = {
       documentType: dto.documentType,
       court: dto.court,
+      barSubject: dto.barSubject,
       ponente: dto.ponente,
       sourceId: dto.sourceId,
       grNo: dto.grNo,
@@ -621,6 +622,18 @@ export class SearchService {
 
     const intentKind = intent?.kind ?? 'general';
     const cleanedQuery = intent?.cleanedQuery ?? dto.query;
+
+    // A subject-filtered search stays keyword-only: the vector index has no
+    // `bar_subjects` field, so RRF would blend unfiltered kNN neighbours from
+    // other subjects into a "Criminal Law" result list.
+    if (dto.barSubject) {
+      const bm25Result = await bm25Promise;
+      return {
+        ...this.finalizeKeywordOnly(bm25Result, rankerV2, page, limit),
+        intentKind,
+        cleanedQuery,
+      };
+    }
 
     // Attempt to get query embedding for kNN search
     const queryVector = await this.embeddingClient.embed(dto.query);
@@ -879,6 +892,7 @@ export class SearchService {
       l: dto.limit ?? 20,
       dt: dto.documentType,
       ct: dto.court,
+      bs: dto.barSubject,
       po: dto.ponente,
       si: dto.sourceId,
       gr: dto.grNo,

@@ -304,6 +304,7 @@ export const DEFAULT_RANKING_WEIGHTS: RankingWeights = {
 export interface KeywordQueryFilters {
   documentType?: string | string[];
   court?: string;
+  barSubject?: string;
   ponente?: string;
   sourceId?: string;
   grNo?: string;
@@ -438,6 +439,7 @@ function buildFilterClauses(
   // ("Supreme Court") in `court`, so a term filter on it can only ever match a
   // client that happens to send the exact display casing. See index-mappings.
   if (filters?.court) filter.push({ term: { court_key: filters.court } });
+  if (filters?.barSubject) filter.push({ term: { bar_subjects: filters.barSubject } });
   if (filters?.ponente) filter.push({ term: { ponente: filters.ponente } });
   if (filters?.sourceId) filter.push({ term: { source_id: filters.sourceId } });
   if (filters?.grNo) filter.push({ term: { gr_no: filters.grNo } });

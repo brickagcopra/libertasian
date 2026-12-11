@@ -5,6 +5,7 @@ import { useTabBarNav } from '@/features/navigation/use-tab-bar-nav';
 import { useHomeFeed } from '@/features/home/hooks/use-home-feed';
 import { useDeepResearchEntryVisible } from '@/features/deep-research/components/entry-points';
 import { researchHref } from '@/features/deep-research/navigation';
+import { CONCERN_SUBJECTS, askHref, concernSubjectFor } from '@/features/home/legal-concerns';
 import { useAuth } from '@/providers/auth-provider';
 import type { HomeFeedItem as ApiHomeFeedItem } from '@/features/home/types';
 
@@ -93,6 +94,9 @@ export default function HomeRoute() {
       onPressFeedItem={handleFeedItemPress}
       onSeeAllFeed={() => router.push('/(tabs)/digests')}
       onSearchPress={() => router.push('/(tabs)/search')}
+      onAskPress={() => router.push(askHref())}
+      subjects={CONCERN_SUBJECTS}
+      onSubjectPress={(code) => router.push(askHref(concernSubjectFor(code)?.code))}
       {...(deepResearchVisible
         ? { onDeepResearchPress: () => router.push(researchHref()) }
         : {})}
