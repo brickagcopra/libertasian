@@ -5,7 +5,7 @@
 - [x] PR #566 opened: home "What is your legal concern?" CTA → Ask mode (AI answer), subject chips + starters, `POST /search` `barSubject` filter (keyword-only), larger home text. API search specs 100/100, mobile 2241/2241, tsc clean.
 - [x] Prod diagnosis: the 11-04 "stall" was upstream quiet (26 SC decisions auto-published 12-11). 8,938 drafts are blocked only by missing court; Lawphil courts mislabeled by text extraction. PR #567 opened (court from /judjuris/ URL, 66 tests pass). Data repair awaits user approval.
 - [x] PR #567 merged + deployed; 29,665 Lawphil rows repaired to Supreme Court (audited); OpenSearch court fields updated; draft publish backfill finished 15:49Z (44,006 published, 1 draft left for review, index complete).
-- [x] SC issuances crawler built (branch feature/PHASE-2-sc-issuances-crawler): see pending-tasks for PR/deploy.
+- [x] SC issuances crawler built, PR #568 merged (99bbf877) and deployed 2026-12-11 19:05Z: migration 20261211120000 applied, api/web/worker-service/worker-beat rebuilt (all healthy), nginx reloaded. Verified on prod: endpoint row active (0 6 * * *), schedule entry present, in-container discover returned 202 candidates over the bundled TLS chain.
 
 ## 2026-12-05 — Cancel-at-period-end fix (PR #565, merged f8584a61, deployed) + web paywall ON
 - [x] cancelSubscription records REQUEST_CANCEL/CANCEL_IMMEDIATELY before gateway deactivate; handlePlanDeactivated leaves CANCELLING rows with a future currentPeriodEnd alone (cancellation_end event ends them). Billing note links App Store + Play.
