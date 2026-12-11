@@ -7,7 +7,7 @@
   - Batch API fits the same jobs but needs an async submit/poll design. Value is ~0 until generation resumes (no new legal_documents since 11-04, see below).
 
 ## Tester feedback: home screen + library (2026-12-11)
-- [ ] PR #566 (feature/PHASE-2-home-legal-concern-cta, open): home CTA "What is your legal concern?" → Search tab Ask mode (AI answer), 8 subject chips with starter questions + `barSubject` search filter (API, keyword-only), larger home text. Tests green; NOT yet checked on emulator/device. Then merge, deploy API, ship in next store build.
+- [ ] Home legal-concern redesign (PR #566) is merged + API deployed; ships to users with the NEXT store build (EAS iOS + Android). Unverified: whether prod OpenSearch docs carry `bar_subjects` tags (if sparse, subject chips narrow Full Text to few/zero results); check with an authed `POST /search {query, barSubject:'criminal_law'}`.
 - [ ] Web `/search`: same subject chips + `barSubject` filter (API already supports it after #566).
 - [ ] Home "Reading streak" strip shows hardcoded 12 days (route never passes real values) — wire to real streak or hide.
 - [ ] **SC issuances crawler DEPLOYED (PR #568 merged 99bbf877, prod 2026-12-11 19:05Z). NEXT: check the first scheduled run (cron 0 6 * * *): ingestion job finished, ~202 docs created, how many auto-published vs human review, PDFs stored as raw.pdf, page ranges on sections, search with the new doc-type filters.**
