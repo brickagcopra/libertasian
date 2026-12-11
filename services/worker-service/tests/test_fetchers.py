@@ -409,6 +409,7 @@ class TestFetcherRegistry:
             "lawphil_bar",
             "official_gazette",
             "congress",
+            "sc_issuances",
         }
         assert set(FETCHER_REGISTRY.keys()) == expected
 

@@ -65,6 +65,27 @@ def extract_text(
         return result
 
 
+def extract_pdf(pdf_bytes: bytes, filename: str = "document.pdf") -> dict[str, Any]:
+    """Call the OCR service PDF extraction endpoint.
+
+    The service reads the native text layer with PyMuPDF and OCRs only the
+    image-only pages, so page boundaries survive either way.
+
+    Returns:
+        Response dict with ``pages`` (page_number, text, word_count, is_ocr),
+        ``total_word_count``, ``total_pages``, ``confidence`` and
+        ``has_text_layer``.
+    """
+    url = f"{settings.ocr_service_url}/pdf/extract"
+    files = {"file": (filename, pdf_bytes, "application/pdf")}
+
+    with httpx.Client(timeout=settings.ocr_pdf_timeout) as client:
+        response = client.post(url, files=files, headers=_internal_headers())
+        response.raise_for_status()
+        result: dict[str, Any] = response.json()
+        return result
+
+
 def classify_document(text: str) -> dict[str, Any]:
     """Call the OCR service document classification endpoint.
 

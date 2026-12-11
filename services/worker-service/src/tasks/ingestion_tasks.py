@@ -36,6 +36,7 @@ from ..normalizers.text_normalizer import (
     normalize_whitespace,
 )
 from ..parsers.html_parser import extract_sections, parse_legal_document
+from ..parsers.paged_text import build_paged_sections
 from ..parsers.metadata_extractor import extract_metadata
 from ..validators.truthfulness_validator import Verdict, validate_document
 
@@ -363,6 +364,11 @@ def _process_endpoint(
                     "decision_date": candidate.decision_date,
                     "ponente": candidate.ponente,
                     "court": candidate.court,
+                    "docket_no": candidate.metadata.get("docket_no"),
+                    "citation_text": candidate.metadata.get("citation_text"),
+                    "authoritative_fields": candidate.metadata.get(
+                        "authoritative_fields",
+                    ),
                 },
             )
 
@@ -510,15 +516,36 @@ def process_ingestion_candidate(
 
         logger.info("Fetching content for candidate %s: %s", candidate_id, url)
         content = fetcher.fetch_content(url)
-        raw_html_bytes = content.html.encode("utf-8")
+        # A file-backed source (PDF) is stored and checksummed as the file
+        # itself; ``content.html`` is then only a rendering of its text.
+        raw_bytes = (
+            content.raw_bytes if content.raw_bytes is not None
+            else content.html.encode("utf-8")
+        )
+        raw_extension = content.raw_extension or "html"
+        raw_content_type = (
+            content.content_type if content.raw_bytes is not None else "text/html"
+        )
 
         # Step 2: Parse content and extract metadata
         document_type = candidate_metadata.get("document_type", "decision")
-        plain_text = parse_legal_document(content.html, document_type)
-        sections = extract_sections(plain_text, document_type)
+        if content.pages is not None:
+            plain_text, sections = build_paged_sections(
+                content.pages, document_type, style=content.section_style,
+            )
+        else:
+            plain_text = parse_legal_document(content.html, document_type)
+            sections = extract_sections(
+                plain_text, document_type, style=content.section_style,
+            )
 
         extracted_meta = extract_metadata(plain_text, document_type)
         metadata = _merge_metadata(candidate_metadata, extracted_meta)
+        if content.extraction:
+            metadata["extraction"] = content.extraction
+        if content.ocr_confidence is not None:
+            # Read back by validate_and_publish for the text_integrity check.
+            metadata["ocr_confidence"] = content.ocr_confidence
 
         # Normalize GR No.
         gr_no = metadata.get("gr_no")
@@ -537,7 +564,7 @@ def process_ingestion_candidate(
         court = metadata.get("court")
 
         # Step 3: Compute checksum and gather dedup data
-        content_checksum = compute_content_checksum(raw_html_bytes)
+        content_checksum = compute_content_checksum(raw_bytes)
 
         checksum_match = db.find_document_by_checksum(content_checksum)
 
@@ -632,11 +659,11 @@ def process_ingestion_candidate(
                 )
 
                 # Store in S3
-                raw_object_key = f"corpus/{source_id}/{doc_id}/raw.html"
+                raw_object_key = f"corpus/{source_id}/{doc_id}/raw.{raw_extension}"
                 s3_client.upload_file(
                     object_key=raw_object_key,
-                    data=raw_html_bytes,
-                    content_type="text/html",
+                    data=raw_bytes,
+                    content_type=raw_content_type,
                     bucket=settings.s3_bucket_corpus,
                 )
                 normalized_bytes = normalize_whitespace(plain_text).encode("utf-8")
@@ -653,7 +680,7 @@ def process_ingestion_candidate(
                     snapshot_hash=content_checksum,
                     raw_file_object_key=raw_object_key,
                     normalized_text_object_key=text_object_key,
-                    html_object_key=raw_object_key,
+                    html_object_key=raw_object_key if raw_extension == "html" else None,
                     extracted_json=metadata,
                     parser_version=PARSER_VERSION,
                 )
@@ -704,11 +731,11 @@ def process_ingestion_candidate(
         )
 
         # Store in S3
-        raw_object_key = f"corpus/{source_id}/{doc_id}/raw.html"
+        raw_object_key = f"corpus/{source_id}/{doc_id}/raw.{raw_extension}"
         s3_client.upload_file(
             object_key=raw_object_key,
-            data=raw_html_bytes,
-            content_type="text/html",
+            data=raw_bytes,
+            content_type=raw_content_type,
             bucket=settings.s3_bucket_corpus,
         )
         normalized_bytes = normalize_whitespace(plain_text).encode("utf-8")
@@ -726,7 +753,7 @@ def process_ingestion_candidate(
             snapshot_hash=content_checksum,
             raw_file_object_key=raw_object_key,
             normalized_text_object_key=text_object_key,
-            html_object_key=raw_object_key,
+            html_object_key=raw_object_key if raw_extension == "html" else None,
             extracted_json=metadata,
             parser_version=PARSER_VERSION,
         )
@@ -825,13 +852,29 @@ def _merge_metadata(
     """Merge candidate metadata with extracted metadata.
 
     Candidate metadata (from listing page) takes precedence for fields
-    it provides; extracted metadata fills in gaps.
+    it provides; extracted metadata fills in gaps. A field named in the
+    candidate's ``authoritative_fields`` is taken from the candidate even when
+    empty there, so the extractor cannot fill it with a guess.
     """
     result = dict(extracted_meta)
+    authoritative = set(candidate_meta.get("authoritative_fields") or [])
     for key, value in candidate_meta.items():
-        if value is not None and value != "":
+        if key == "authoritative_fields":
+            continue
+        if key in authoritative or (value is not None and value != ""):
             result[key] = value
+    for key in authoritative - candidate_meta.keys():
+        result[key] = None
     return result
+
+
+def _as_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _parse_date(date_str: str | None) -> str | None:
@@ -1080,7 +1123,9 @@ def validate_and_publish(self: Any, document_id: str) -> dict[str, Any]:
         source_trust_level=source.get("trust_level") if source else None,
         section_count=len(sections),
         is_from_scan=False,  # Ingested documents are never from camera scans
-        ocr_confidence=None,  # No OCR for crawler-ingested docs
+        # Set only for file-backed sources whose text needed OCR (stored on
+        # the latest version's extracted_json); None for HTML sources.
+        ocr_confidence=_as_float(doc.get("ocr_confidence")),
         open_flags=flags,
         total_citations=citation_counts["total"],
         resolved_citations=citation_counts["resolved"],

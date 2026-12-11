@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 import httpx
@@ -29,6 +29,7 @@ ALLOWED_DOMAINS: frozenset[str] = frozenset({
     "www.congress.gov.ph",
     "legacy.senate.gov.ph",
     "docs.congress.hrep.online",
+    "sc.judiciary.gov.ph",
 })
 
 # Browser-like headers to avoid 403 blocks from government sites.
@@ -140,13 +141,30 @@ class CandidateDoc(BaseModel):
 
 
 class FetchedContent(BaseModel):
-    """Raw content fetched from a source URL."""
+    """Raw content fetched from a source URL.
+
+    HTML sources fill only ``html``. A source whose authoritative text is a
+    file (a PDF) also sets ``raw_bytes`` (stored and checksummed instead of
+    the HTML) and ``pages`` (text per page, in order), so sections keep
+    their ``page_start`` / ``page_end``. ``html`` then holds a rendering of
+    the same text for the reader.
+    """
 
     url: str
     html: str
     content_type: str = "text/html"
     status_code: int = 200
     fetched_at: str = ""
+    raw_bytes: bytes | None = None
+    raw_extension: str | None = None
+    pages: list[str] | None = None
+    # "statute" splits on SECTION/ARTICLE headings, "decision" on the
+    # decision layout. None keeps the document_type-based default.
+    section_style: Literal["statute", "decision"] | None = None
+    # Lowest confidence the text extractor reported, set only when at least
+    # one page had to be OCR'd. Feeds the publish gate's text_integrity check.
+    ocr_confidence: float | None = None
+    extraction: dict[str, Any] = {}
 
 
 class BaseFetcher(ABC):

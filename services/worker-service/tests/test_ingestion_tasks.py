@@ -17,6 +17,8 @@ from unittest.mock import MagicMock, patch, call
 
 import pytest
 
+from src.fetchers.base import FetchedContent
+
 from .conftest import make_uuid
 
 
@@ -268,7 +270,8 @@ class TestProcessIngestionCandidate:
 
         with patch("src.tasks.ingestion_tasks.get_fetcher") as mock_fetcher_fn:
             mock_fetcher = MagicMock()
-            mock_fetcher.fetch_content.return_value = MagicMock(
+            mock_fetcher.fetch_content.return_value = FetchedContent(
+                url="https://example.com/doc",
                 html="<html><body>Test content</body></html>",
             )
             mock_fetcher_fn.return_value = mock_fetcher
@@ -325,7 +328,8 @@ class TestProcessIngestionCandidate:
              patch("src.tasks.ingestion_tasks.DedupClassifier") as mock_cls, \
              patch("src.tasks.ingestion_tasks.chain_post_ingestion") as mock_chain:
             mock_fetcher = MagicMock()
-            mock_fetcher.fetch_content.return_value = MagicMock(
+            mock_fetcher.fetch_content.return_value = FetchedContent(
+                url="https://example.com/doc",
                 html="<html><body>Updated text</body></html>",
             )
             mock_fetcher_fn.return_value = mock_fetcher
@@ -401,7 +405,8 @@ class TestProcessIngestionCandidate:
              patch("src.tasks.ingestion_tasks.extract_metadata") as mock_meta, \
              patch("src.tasks.ingestion_tasks.chain_post_ingestion") as mock_chain:
             mock_fetcher = MagicMock()
-            mock_fetcher.fetch_content.return_value = MagicMock(
+            mock_fetcher.fetch_content.return_value = FetchedContent(
+                url="https://example.com/doc",
                 html="<html><body>Case decision text</body></html>",
             )
             mock_fetcher_fn.return_value = mock_fetcher
