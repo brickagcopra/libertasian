@@ -4,6 +4,7 @@
 - [x] Mobile Library: chips All/Jurisprudence/SC Issuances/Statutes/Rules/Bar Q&A send concrete document types (old chips sent classes with zero rows); court chips send stored display text (old `SUPREME_COURT` keys matched nothing); title search sends `search` (old `query` key was rejected by the API); published only; bar subjects with documents only; paid groups hidden for preview-only accounts; "Pack of the week" sample banner removed. Hub tiles for Jurisprudence + SC Issuances.
 - [x] API `GET /documents`: comma-list `documentType`, `barSubjectCode`; `/study/stats` reports a lapsed streak as 0.
 - [x] Home streak strip uses real `/study/stats` (hidden until loaded). Web `/search` gets the 8 subject chips (`barSubject`).
+- [x] Merged e2268c9f, api+web deployed 2026-12-12 00:40Z (healthy, nginx reloaded, home 200, bad login 401). CI 21/21; mobile full suite 2254/2254 (a copy-scanner test rejected the word `paid` in code → flag renamed `entitledOnly`).
 - [x] Tests: API documents+study 154 pass, mobile affected suites 80 pass, web search 117 pass; tsc clean (api, mobile).
 
 ## 2026-12-11 — LLM cost review, tester feedback (PR #566), ingestion diagnosis (PR #567)
