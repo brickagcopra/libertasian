@@ -8,8 +8,9 @@
 
 ## Tester feedback: home screen + library (2026-12-11)
 - [ ] Home legal-concern redesign (PR #566) is merged + API deployed; ships to users with the NEXT store build (EAS iOS + Android). Unverified: whether prod OpenSearch docs carry `bar_subjects` tags (if sparse, subject chips narrow Full Text to few/zero results); check with an authed `POST /search {query, barSubject:'criminal_law'}`.
-- [ ] Web `/search`: same subject chips + `barSubject` filter (API already supports it after #566).
-- [ ] Home "Reading streak" strip shows hardcoded 12 days (route never passes real values) — wire to real streak or hide.
+- [ ] PR #571 (Library filters + Jurisprudence/SC Issuances sections, real study streak, web subject chips): API + web deploy after merge; mobile half ships with the NEXT store build. Verify on prod: `GET /documents?documentType=decision&publishedOnly=true` and `?barSubjectCode=criminal_law` return rows; web /search chip narrows Full Text.
+  - Streak strip shows the STUDY streak (study sessions + reviews); there is no per-day history API, so the 7-day dots are not rendered (prop kept). A reading streak would need its own tracking.
+  - SC issuance types other than administrative_matter are NOT in API FREE_DOCUMENT_TYPES, so free accounts see only A.M.s under SC Issuances. Product call: make issuances free like other statutory material?
 - [ ] **SC issuances crawler DEPLOYED (PR #568 merged 99bbf877, prod 2026-12-11 19:05Z). NEXT: check the first scheduled run (cron 0 6 * * *): ingestion job finished, ~202 docs created, how many auto-published vs human review, PDFs stored as raw.pdf, page ranges on sections, search with the new doc-type filters.**
   - Fetcher `sc_issuances` (worker `src/fetchers/sc_issuances.py`): WP REST listing of categories 57,56,58,55,59,1319,53 (one endpoint, full read daily, ~5 requests); PDF text via the EXISTING ocr-service `/pdf/extract` (PyMuPDF + Tesseract per image-only page; no pypdf needed); sections keep page_start/page_end (`parsers/paged_text.py`); raw PDF stored as `raw.pdf`, checksum over PDF bytes. Live run 2026-12-11: 202 of 411 posts ingestible (A.M. 64, OCA circ 43, memo orders 32, B.M. 31, adm circ 17, SC AO 9, adm cases 6).
   - Skipped on purpose: COVID-19 + work-suspension memo categories, multi-PDF hub posts, posts with no PDF, bar-category posts without a B.M. number (passers' lists), and G.R. decisions + separate opinions in category 53 (41 posts).
@@ -20,6 +21,7 @@
   - Deployed: migrate + rebuild worker-service/worker-beat + api/web. First run creates ~202 docs → derivative generation (small LLM cost).
   - Follow-ups: separate opinions from category 53 (need opinion-aware dedup); 22 posts have no date in the summary header (extract_metadata takes it from the PDF; else human review); reader hides the digest UI only for codal types — decide for issuance types; leaf cert expires 2026-12-21, re-check the chain after renewal.
 - [ ] Jurisprudence coverage gap (prod 2026-12-11): ZERO decisions before 1980; 2020s only 1,388 (110 draft). Lawphil fetcher follows only current+previous year. A year-index backfill (1901–1979, 2020–2025) is the biggest "more jurisprudence" lever.
+  - 2026-12-11: no code needed. Probed the Lawphil fetcher locally on jan1902 (8), mar1925 (27), jan1965 (28): discover returns Supreme Court, G.R. No., date; fetch_content 200. Run it as backfill batches (web /admin/backfill, source slug lawphil, one per decade, budget ceiling per batch) — AWAITING the user's budget decision; each new doc also triggers derivative generation (LLM cost).
 
 ## Lawphil court mislabel + 8,938 stranded drafts (found 2026-12-11)
 - "Ingestion stall since 11-04" was NOT a pipeline bug: SC E-Library simply posted nothing new (1,386 found/day, 0 created) until 2026-12-11 07:01 UTC, when 26 decisions were created and auto-published (verified). Lawphil re-reads 87 known items/run.
