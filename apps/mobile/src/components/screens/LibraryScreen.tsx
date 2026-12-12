@@ -39,7 +39,8 @@ export interface LibraryScreenProps {
   onSearchChange?: (q: string) => void;
   onSearchSubmit?: () => void;
   onSearchClear?: () => void;
-  featured?: LibraryFeatured;
+  /** Featured banner. Pass `null` to render none (the default is design-sample copy). */
+  featured?: LibraryFeatured | null;
   sections?: LibrarySection[];
   onPressItem?: (sectionId: string, itemId: string) => void;
   onPressFilter?: () => void;
@@ -290,9 +291,10 @@ export function LibraryScreen({
           ))}
         </ScrollView>
 
-        <View style={{ height: 22 }} />
-
         {/* Featured banner */}
+        {featured ? (
+        <>
+        <View style={{ height: 22 }} />
         <Pressable
           onPress={featured.onPress}
           style={{
@@ -356,6 +358,8 @@ export function LibraryScreen({
             />
           </View>
         </Pressable>
+        </>
+        ) : null}
 
         <View style={{ height: 22 }} />
 

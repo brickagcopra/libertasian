@@ -1205,11 +1205,14 @@ describe('StudyService', () => {
 
   describe('getStudyStats', () => {
     it('should aggregate study statistics', async () => {
+      // Same day key updateStudyStreak writes: local midnight today.
+      const lastStudyDate = new Date();
+      lastStudyDate.setHours(0, 0, 0, 0);
       (prisma.studyStreak.findUnique as jest.Mock).mockResolvedValue({
         currentStreak: 5,
         longestStreak: 10,
         totalStudyDays: 30,
-        lastStudyDate: new Date(),
+        lastStudyDate,
       });
       (prisma.studySession.count as jest.Mock).mockResolvedValue(50);
       (prisma.studySession.aggregate as jest.Mock).mockResolvedValue({
@@ -1227,6 +1230,28 @@ describe('StudyService', () => {
       expect(result.totalSessions).toBe(50);
       expect(result.totalStudyTimeSecs).toBe(72000);
       expect(result.subjectBreakdown).toHaveLength(2);
+    });
+
+    it('reports a streak whose last study day is before yesterday as 0', async () => {
+      const lastStudyDate = new Date();
+      lastStudyDate.setHours(0, 0, 0, 0);
+      lastStudyDate.setDate(lastStudyDate.getDate() - 3);
+      (prisma.studyStreak.findUnique as jest.Mock).mockResolvedValue({
+        currentStreak: 12,
+        longestStreak: 12,
+        totalStudyDays: 12,
+        lastStudyDate,
+      });
+      (prisma.studySession.count as jest.Mock).mockResolvedValue(0);
+      (prisma.studySession.aggregate as jest.Mock).mockResolvedValue({
+        _sum: { durationSecs: null },
+      });
+      (prisma.studySession.groupBy as jest.Mock).mockResolvedValue([]);
+
+      const result = await service.getStudyStats(userId);
+
+      expect(result.streak.current).toBe(0);
+      expect(result.streak.longest).toBe(12);
     });
 
     it('should handle no streak record', async () => {

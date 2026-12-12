@@ -48,8 +48,10 @@ export interface DocumentListItem {
 }
 
 export interface DocumentFilters {
+  /** Title search; sent to the API as `search`. */
   query?: string;
-  documentType?: string;
+  /** Concrete document types; sent comma-separated. */
+  documentTypes?: readonly string[];
   court?: string;
   barSubjectCode?: string;
   cursor?: string;

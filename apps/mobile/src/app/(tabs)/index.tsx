@@ -6,6 +6,7 @@ import { useHomeFeed } from '@/features/home/hooks/use-home-feed';
 import { useDeepResearchEntryVisible } from '@/features/deep-research/components/entry-points';
 import { researchHref } from '@/features/deep-research/navigation';
 import { CONCERN_SUBJECTS, askHref, concernSubjectFor } from '@/features/home/legal-concerns';
+import { useStudyStats } from '@/features/study/hooks/use-study-sessions';
 import { useAuth } from '@/providers/auth-provider';
 import type { HomeFeedItem as ApiHomeFeedItem } from '@/features/home/types';
 
@@ -40,6 +41,9 @@ export default function HomeRoute() {
   const { user } = useAuth();
   const { data, isLoading, isError } = useHomeFeed();
   const deepResearchVisible = useDeepResearchEntryVisible();
+  // Real streak from `/study/stats`; the strip stays hidden until it loads
+  // (and on error) rather than showing a placeholder number.
+  const { data: studyStats } = useStudyStats();
 
   const greetingDate = useMemo(() => formatGreetingDate(new Date()), []);
   const firstName = firstNameFrom(user?.fullName);
@@ -90,6 +94,9 @@ export default function HomeRoute() {
       greetingName={greetingName}
       {...(briefProp ? { brief: briefProp } : {})}
       feed={feed}
+      {...(studyStats
+        ? { streakDays: studyStats.streak.current, streakBest: studyStats.streak.longest }
+        : {})}
       onProfilePress={() => router.push('/settings')}
       onPressFeedItem={handleFeedItemPress}
       onSeeAllFeed={() => router.push('/(tabs)/digests')}

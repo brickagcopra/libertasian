@@ -272,7 +272,7 @@ describe('DocumentsService', () => {
     it('should return paginated results with hasNext', async () => {
       const query: ListDocumentsQueryDto = {
         limit: 2,
-        documentType: 'case',
+        documentType: ['decision'],
         status: 'published',
       };
 
@@ -316,12 +316,23 @@ describe('DocumentsService', () => {
 
       expect(mockPrismaService.legalDocument.findMany).toHaveBeenCalledWith({
         where: {
-          documentType: 'case',
+          documentType: { in: ['decision'] },
           status: 'published',
         },
         take: 3, // limit + 1
         orderBy: { createdAt: 'desc' },
         select: expect.any(Object),
+      });
+    });
+
+    it('filters by bar subject through the bar_subject tag map', async () => {
+      mockPrismaService.legalDocument.findMany.mockResolvedValue([]);
+
+      await service.list({ barSubjectCode: 'criminal_law' } as ListDocumentsQueryDto);
+
+      const call = mockPrismaService.legalDocument.findMany.mock.calls[0]![0]!;
+      expect(call.where.tagMaps).toEqual({
+        some: { tag: { tagType: 'bar_subject', code: 'criminal_law' } },
       });
     });
 
@@ -358,7 +369,7 @@ describe('DocumentsService', () => {
 
     it('should apply multiple filters correctly', async () => {
       const query: ListDocumentsQueryDto = {
-        documentType: 'case',
+        documentType: ['decision'],
         status: 'published',
         court: 'Supreme',
         ponente: 'Smith',
@@ -375,7 +386,7 @@ describe('DocumentsService', () => {
 
       expect(mockPrismaService.legalDocument.findMany).toHaveBeenCalledWith({
         where: {
-          documentType: 'case',
+          documentType: { in: ['decision'] },
           status: 'published',
           court: { contains: 'Supreme', mode: 'insensitive' },
           ponente: { contains: 'Smith', mode: 'insensitive' },
@@ -857,7 +868,7 @@ describe('DocumentsService', () => {
         mockPrismaService.legalDocument.findMany.mockResolvedValue([]);
 
         const result = await service.list(
-          { documentType: 'decision' } as ListDocumentsQueryDto,
+          { documentType: ['decision'] } as ListDocumentsQueryDto,
           true,
         );
 
@@ -872,10 +883,28 @@ describe('DocumentsService', () => {
         mockPrismaService.legalDocument.count.mockResolvedValue(0);
         mockPrismaService.legalDocument.findMany.mockResolvedValue([CODAL]);
 
-        await service.list({ documentType: 'codal' } as ListDocumentsQueryDto, true);
+        await service.list({ documentType: ['codal'] } as ListDocumentsQueryDto, true);
 
         const call = mockPrismaService.legalDocument.findMany.mock.calls[0]![0]!;
         expect(call.where.documentType).toEqual({ in: ['codal'] });
+      });
+
+      it('keeps only the free members of a multi-type group', async () => {
+        mockPrismaService.legalDocument.count.mockResolvedValue(3);
+        mockPrismaService.legalDocument.findMany.mockResolvedValue([]);
+
+        await service.list(
+          { documentType: ['decision', 'administrative_matter', 'oca_circular'] } as ListDocumentsQueryDto,
+          true,
+        );
+
+        const call = mockPrismaService.legalDocument.findMany.mock.calls[0]![0]!;
+        expect(call.where.documentType).toEqual({ in: ['administrative_matter'] });
+        const countCall = mockPrismaService.legalDocument.count.mock.calls[0]![0]!;
+        expect(countCall.where.documentType).toEqual({
+          notIn: [...FREE_DOCUMENT_TYPES],
+          in: ['decision', 'administrative_matter', 'oca_circular'],
+        });
       });
 
       it('paginates like any other list — the free tier is not a fixed page', async () => {

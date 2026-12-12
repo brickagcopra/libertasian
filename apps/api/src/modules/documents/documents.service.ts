@@ -144,7 +144,13 @@ export class DocumentsService {
 
     const where: Prisma.LegalDocumentWhereInput = {};
 
-    if (query.documentType) where.documentType = query.documentType;
+    const requestedTypes = query.documentType ?? [];
+    if (requestedTypes.length > 0) where.documentType = { in: requestedTypes };
+    if (query.barSubjectCode) {
+      where.tagMaps = {
+        some: { tag: { tagType: 'bar_subject', code: query.barSubjectCode } },
+      };
+    }
     if (query.status) where.status = query.status;
     if (query.court) where.court = { contains: query.court, mode: 'insensitive' };
     if (query.ponente) where.ponente = { contains: query.ponente, mode: 'insensitive' };
@@ -169,14 +175,21 @@ export class DocumentsService {
     // client ignores it.
     let lockedCount = 0;
     if (previewOnly) {
-      const allowedTypes = query.documentType
-        ? (FREE_DOCUMENT_TYPES as readonly string[]).filter(
-            (t) => t === query.documentType,
-          )
-        : (FREE_DOCUMENT_TYPES as readonly string[]);
+      const allowedTypes =
+        requestedTypes.length > 0
+          ? (FREE_DOCUMENT_TYPES as readonly string[]).filter((t) =>
+              requestedTypes.includes(t),
+            )
+          : (FREE_DOCUMENT_TYPES as readonly string[]);
 
       lockedCount = await this.prisma.legalDocument.count({
-        where: { ...where, documentType: { notIn: [...FREE_DOCUMENT_TYPES] } },
+        where: {
+          ...where,
+          documentType: {
+            notIn: [...FREE_DOCUMENT_TYPES],
+            ...(requestedTypes.length > 0 ? { in: requestedTypes } : {}),
+          },
+        },
       });
 
       where.documentType =

@@ -33,6 +33,11 @@ jest.mock('@/features/home/hooks/use-home-feed', () => ({
   useHomeFeed: () => mockUseHomeFeed(),
 }));
 
+const mockUseStudyStats = jest.fn();
+jest.mock('@/features/study/hooks/use-study-sessions', () => ({
+  useStudyStats: () => mockUseStudyStats(),
+}));
+
 import { router } from 'expo-router';
 import HomeRoute from '@/app/(tabs)/index';
 
@@ -68,6 +73,7 @@ const seededFeed = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUseStudyStats.mockReturnValue({ data: undefined });
   mockUseHomeFeed.mockReturnValue({
     data: seededFeed,
     isLoading: false,
@@ -76,6 +82,27 @@ beforeEach(() => {
 });
 
 describe('HomeRoute', () => {
+  it('shows no streak strip until study stats load — never a placeholder number', () => {
+    const { queryByText } = render(<HomeRoute />);
+    expect(queryByText('Study streak')).toBeNull();
+    expect(queryByText(/12 days/)).toBeNull();
+  });
+
+  it('shows the real streak from /study/stats', () => {
+    mockUseStudyStats.mockReturnValue({
+      data: {
+        streak: { current: 3, longest: 9, totalStudyDays: 20, lastStudyDate: null },
+        totalSessions: 0,
+        totalStudyTimeSecs: 0,
+        subjectBreakdown: [],
+      },
+    });
+    const { getByText } = render(<HomeRoute />);
+    expect(getByText('Study streak')).toBeTruthy();
+    expect(getByText(/3 days/)).toBeTruthy();
+    expect(getByText('Best: 9 days')).toBeTruthy();
+  });
+
   it('renders the redesigned home greeting with the user first name', () => {
     const { getByText } = render(<HomeRoute />);
     expect(getByText(/^Hi, Juan\./)).toBeTruthy();
