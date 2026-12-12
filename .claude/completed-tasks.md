@@ -1,5 +1,11 @@
 # Completed Tasks
 
+## 2026-12-11 — Library filters/sections, real streak, web subject chips (PR #571)
+- [x] Mobile Library: chips All/Jurisprudence/SC Issuances/Statutes/Rules/Bar Q&A send concrete document types (old chips sent classes with zero rows); court chips send stored display text (old `SUPREME_COURT` keys matched nothing); title search sends `search` (old `query` key was rejected by the API); published only; bar subjects with documents only; paid groups hidden for preview-only accounts; "Pack of the week" sample banner removed. Hub tiles for Jurisprudence + SC Issuances.
+- [x] API `GET /documents`: comma-list `documentType`, `barSubjectCode`; `/study/stats` reports a lapsed streak as 0.
+- [x] Home streak strip uses real `/study/stats` (hidden until loaded). Web `/search` gets the 8 subject chips (`barSubject`).
+- [x] Tests: API documents+study 154 pass, mobile affected suites 80 pass, web search 117 pass; tsc clean (api, mobile).
+
 ## 2026-12-11 — LLM cost review, tester feedback (PR #566), ingestion diagnosis (PR #567)
 - [x] Cheaper Inference evaluated and rejected (unidentified "free" models, default content retention, no SLA; saving ≈ $10–25/mo). OpenAI Flex/Batch job map recorded in pending-tasks.
 - [x] PR #566 opened: home "What is your legal concern?" CTA → Ask mode (AI answer), subject chips + starters, `POST /search` `barSubject` filter (keyword-only), larger home text. API search specs 100/100, mobile 2241/2241, tsc clean.

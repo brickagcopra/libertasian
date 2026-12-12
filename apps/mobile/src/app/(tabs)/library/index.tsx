@@ -1,11 +1,15 @@
+import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { HeaderAmbient } from '@/components/ui/HeaderAmbient';
 import { TabBar, useTabBarClearance } from '@/components/ui/TabBar';
-import { useFreemiumSurfaces } from '@/features/entitlements/use-freemium-surfaces';
+import {
+  useFreemiumSurfaces,
+  useSurfaceAccess,
+} from '@/features/entitlements/use-freemium-surfaces';
 import { useTabBarNav } from '@/features/navigation/use-tab-bar-nav';
 import { topInsetPadding } from '@/lib/safe-area';
 import type { IoniconName } from '../../../features/derivatives/taxonomy';
@@ -15,8 +19,10 @@ interface CorpusEntry {
   key: string;
   label: string;
   description: string;
-  icon: IoniconName;
-  href: '/codals/' | '/documents';
+  icon: ComponentProps<typeof Ionicons>['name'];
+  href: Href;
+  /** Lists only paid document types: omitted for a preview-only account. */
+  entitledOnly?: boolean;
 }
 
 /**
@@ -37,6 +43,22 @@ const CORPUS_ENTRIES: readonly CorpusEntry[] = [
     href: '/codals/',
   },
   {
+    key: 'jurisprudence',
+    label: 'Jurisprudence',
+    description: 'Supreme Court decisions, newest first, filterable by court and subject.',
+    icon: 'hammer-outline',
+    href: { pathname: '/documents', params: { group: 'jurisprudence' } },
+    entitledOnly: true,
+  },
+  {
+    key: 'sc-issuances',
+    label: 'SC Issuances',
+    description:
+      'Administrative matters, circulars, memorandum orders, OCA circulars and bar matters.',
+    icon: 'megaphone-outline',
+    href: { pathname: '/documents', params: { group: 'sc-issuances' } },
+  },
+  {
     key: 'documents',
     label: 'Legal Documents',
     description: 'Browse and filter the document corpus by type, court, and subject.',
@@ -50,6 +72,10 @@ export default function LibraryHubScreen() {
   const clearance = useTabBarClearance();
   const insets = useSafeAreaInsets();
   const surfaces = useFreemiumSurfaces();
+  const { entitled } = useSurfaceAccess();
+  // Decisions are paid content: a free account's Jurisprudence list would be
+  // empty, so the tile is omitted (same rule as the derivative tiles below).
+  const corpusEntries = entitled ? CORPUS_ENTRIES : CORPUS_ENTRIES.filter((e) => !e.entitledOnly);
 
   // Derivative types are generated study artifacts and sit behind the same
   // entitlement as the rest of Study. They are OMITTED rather than disabled:
@@ -79,7 +105,7 @@ export default function LibraryHubScreen() {
         </View>
 
         <View style={styles.grid}>
-          {CORPUS_ENTRIES.map((entry) => (
+          {corpusEntries.map((entry) => (
             <Pressable
               key={entry.key}
               style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}

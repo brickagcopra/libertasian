@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithProviders, screen, waitFor, userEvent } from '@/test/test-utils';
 import SearchPage from './page';
+import { apiClient } from '@/lib/api-client';
+import { SEARCH_SUBJECT_CHIPS } from '@/features/search/lib/subject-chips';
 import {
   COURT_FILTER_OPTIONS,
   COURT_LABELS,
@@ -138,5 +140,43 @@ describe('Search Page', () => {
     expect(DOCUMENT_TYPE_FILTER_OPTIONS).toContain('decision');
     expect(DOCUMENT_TYPE_FILTER_OPTIONS).toContain('codal');
     expect(DOCUMENT_TYPE_FILTER_OPTIONS).toContain('constitution');
+  });
+
+  it('renders the eight subject chips', () => {
+    renderWithProviders(<SearchPage />);
+    for (const subject of SEARCH_SUBJECT_CHIPS) {
+      expect(screen.getByRole('button', { name: subject.label })).toBeInTheDocument();
+    }
+  });
+
+  it('re-runs the current search with barSubject when a chip is toggled', async () => {
+    const post = vi.mocked(apiClient.post);
+    post.mockResolvedValue({ success: true, data: [], meta: { total: 0 } });
+    const user = userEvent.setup();
+    renderWithProviders(<SearchPage />);
+
+    await user.type(screen.getByPlaceholderText(/search cases/i), 'estafa');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    // The Digests tab issues its own `scope: 'digests'` search; only the
+    // Full Text search carries the subject filter.
+    const fullText = () =>
+      post.mock.calls
+        .map((c) => c[1] as Record<string, unknown>)
+        .filter((body) => body['scope'] === undefined);
+    await waitFor(() => expect(fullText()).toHaveLength(1));
+    expect(fullText()[0]).not.toHaveProperty('barSubject');
+
+    const chip = screen.getByRole('button', { name: 'Criminal Law' });
+    await user.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() =>
+      expect(fullText().at(-1)).toEqual(
+        expect.objectContaining({ query: 'estafa', barSubject: 'criminal_law' }),
+      ),
+    );
+
+    await user.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(fullText().at(-1)).not.toHaveProperty('barSubject'));
   });
 });

@@ -2,6 +2,8 @@ export interface SearchFilters {
   query: string;
   documentType?: string;
   court?: string;
+  /** Shared BarSubjectCode; narrows Full Text to documents tagged with it. */
+  barSubject?: string;
   ponente?: string;
   grNo?: string;
   dateFrom?: string;

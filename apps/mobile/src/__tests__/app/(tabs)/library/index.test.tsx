@@ -44,6 +44,20 @@ describe('LibraryHubScreen', () => {
       }
     });
 
+    it('opens Jurisprudence and SC Issuances as preset Library groups', () => {
+      const { getByLabelText } = render(<LibraryHubScreen />);
+      fireEvent.press(getByLabelText('Browse Jurisprudence'));
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/documents',
+        params: { group: 'jurisprudence' },
+      });
+      fireEvent.press(getByLabelText('Browse SC Issuances'));
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/documents',
+        params: { group: 'sc-issuances' },
+      });
+    });
+
     it('routes to /library/<slug> when a tile is pressed', () => {
       const { getByLabelText } = render(<LibraryHubScreen />);
       fireEvent.press(getByLabelText('Browse Case Digests'));
@@ -54,6 +68,12 @@ describe('LibraryHubScreen', () => {
   describe('free tier', () => {
     beforeEach(() => {
       setFreeTier();
+    });
+
+    it('omits the paid Jurisprudence tile but keeps SC Issuances', () => {
+      const { queryByLabelText } = render(<LibraryHubScreen />);
+      expect(queryByLabelText('Browse Jurisprudence')).toBeNull();
+      expect(queryByLabelText('Browse SC Issuances')).not.toBeNull();
     });
 
     it('omits every derivative type — a catalogue of what it cannot open', () => {

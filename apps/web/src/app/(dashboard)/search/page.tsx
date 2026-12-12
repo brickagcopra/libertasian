@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSearch } from '@/features/search/hooks/use-search';
 import { SearchTabs } from '@/features/search/components/search-tabs';
 import type { SearchFilters } from '@/features/search/types';
+import { SEARCH_SUBJECT_CHIPS } from '@/features/search/lib/subject-chips';
 import { UpgradeBanner, extractSearchQuota403 } from '@/components/paywall/upgrade-banner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ export default function SearchPage() {
   // Filter state
   const [documentType, setDocumentType] = useState('all');
   const [court, setCourt] = useState('all');
+  const [barSubject, setBarSubject] = useState<string | null>(null);
   const [ponente, setPonente] = useState('');
   const [grNo, setGrNo] = useState('');
   const [dateFrom, setDateFrom] = useState('');
@@ -52,6 +54,7 @@ export default function SearchPage() {
         query: query.trim(),
         documentType: documentType !== 'all' ? documentType : undefined,
         court: court !== 'all' ? court : undefined,
+        barSubject: barSubject ?? undefined,
         ponente: ponente || undefined,
         grNo: grNo || undefined,
         dateFrom: dateFrom || undefined,
@@ -60,7 +63,19 @@ export default function SearchPage() {
         limit: 20,
       });
     },
-    [query, documentType, court, ponente, grNo, dateFrom, dateTo],
+    [query, documentType, court, barSubject, ponente, grNo, dateFrom, dateTo],
+  );
+
+  // A chip applies at once: it re-runs the current search with (or without)
+  // the subject, so the user never has to press Search again.
+  const handleSubjectToggle = useCallback(
+    (code: string) => {
+      const next = barSubject === code ? null : code;
+      setBarSubject(next);
+      setPage(0);
+      setFilters((prev) => (prev ? { ...prev, barSubject: next ?? undefined, page: 0 } : prev));
+    },
+    [barSubject],
   );
 
   const handlePageChange = useCallback(
@@ -111,6 +126,28 @@ export default function SearchPage() {
           <span className="hidden sm:inline">Filters</span>
         </Button>
       </form>
+
+      {/* Subject chips — same set as the mobile Home screen. */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by subject">
+        {SEARCH_SUBJECT_CHIPS.map((subject) => {
+          const selected = barSubject === subject.code;
+          return (
+            <button
+              key={subject.code}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => handleSubjectToggle(subject.code)}
+              className={
+                selected
+                  ? 'rounded-full border border-primary bg-primary px-3 py-1 text-sm font-medium text-primary-foreground'
+                  : 'rounded-full border border-border bg-background px-3 py-1 text-sm text-foreground hover:bg-muted'
+              }
+            >
+              {subject.label}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Filters Panel */}
       {showFilters && (

@@ -9,9 +9,13 @@ import type {
 
 export function useDocuments(filters: DocumentFilters = {}) {
   const buildParams = (cursor?: string): Record<string, string> => {
-    const params: Record<string, string> = {};
-    if (filters.query?.trim()) params['query'] = filters.query.trim();
-    if (filters.documentType) params['documentType'] = filters.documentType;
+    // Readers only ever see published documents: without this the list
+    // included unreviewed drafts. `search` (not `query`) is the API's title
+    // filter — an unknown key is a 400 under forbidNonWhitelisted.
+    const params: Record<string, string> = { publishedOnly: 'true' };
+    if (filters.query?.trim()) params['search'] = filters.query.trim();
+    if (filters.documentTypes && filters.documentTypes.length > 0)
+      params['documentType'] = filters.documentTypes.join(',');
     if (filters.court) params['court'] = filters.court;
     if (filters.barSubjectCode)
       params['barSubjectCode'] = filters.barSubjectCode;

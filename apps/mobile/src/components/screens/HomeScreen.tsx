@@ -28,9 +28,15 @@ export interface HomeScreenProps {
   greetingFollowup?: string;
   /** Today's brief card. */
   brief?: { eyebrow: string; title: string; onRead?: () => void; onSkip?: () => void };
-  /** Reading streak in days. */
+  /**
+   * Current study streak in days (from `/study/stats`). The strip renders
+   * ONLY when this is set — there is no placeholder value, so a signed-out
+   * or still-loading screen shows no streak rather than a made-up one.
+   */
   streakDays?: number;
-  /** 7 booleans (last week of reading days, oldest → newest). */
+  /** Longest streak in days, shown as "Best" beside the current one. */
+  streakBest?: number;
+  /** 7 booleans (last week of study days, oldest → newest). Dots render only when set. */
   streakWeek?: boolean[];
   /** Cards in the "For you" feed. */
   feed?: HomeFeedItem[];
@@ -80,8 +86,9 @@ export function HomeScreen({
     eyebrow: "Today's brief · 4 min",
     title: 'When does a tweet become a contract?',
   },
-  streakDays = 12,
-  streakWeek = [true, true, true, true, true, false, true],
+  streakDays,
+  streakBest,
+  streakWeek,
   feed = DEFAULT_FEED,
   onSeeAllFeed,
   onPressFeedItem,
@@ -427,6 +434,7 @@ export function HomeScreen({
         <View style={{ height: 22 }} />
 
         {/* Streak strip */}
+        {streakDays !== undefined ? (
         <View
           style={{
             backgroundColor: theme.surface,
@@ -441,12 +449,19 @@ export function HomeScreen({
         >
           <View>
             <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: theme.inkSoft }}>
-              Reading streak
+              Study streak
             </Text>
             <Text style={{ fontFamily: theme.serif, fontSize: 22, color: theme.ink }}>
-              {streakDays} days <Text style={{ color: theme.accent }}>🔥</Text>
+              {streakDays} {streakDays === 1 ? 'day' : 'days'}
+              {streakDays > 0 ? <Text style={{ color: theme.accent }}> 🔥</Text> : null}
             </Text>
           </View>
+          {streakBest !== undefined && !streakWeek ? (
+            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: theme.inkSoft }}>
+              Best: {streakBest} {streakBest === 1 ? 'day' : 'days'}
+            </Text>
+          ) : null}
+          {streakWeek ? (
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {streakWeek.map((on, i) => (
               <View
@@ -474,7 +489,9 @@ export function HomeScreen({
               </View>
             ))}
           </View>
+          ) : null}
         </View>
+        ) : null}
 
         <View style={{ height: 24 }} />
 

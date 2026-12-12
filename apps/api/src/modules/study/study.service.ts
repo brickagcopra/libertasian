@@ -1377,7 +1377,7 @@ export class StudyService {
 
     return {
       streak: {
-        current: streak?.currentStreak ?? 0,
+        current: streak ? this.liveStreak(streak.currentStreak, streak.lastStudyDate) : 0,
         longest: streak?.longestStreak ?? 0,
         totalStudyDays: streak?.totalStudyDays ?? 0,
         lastStudyDate: streak?.lastStudyDate ?? null,
@@ -1395,6 +1395,23 @@ export class StudyService {
   // =========================================================================
   // Study Streak (private helper)
   // =========================================================================
+
+  /**
+   * The stored `currentStreak` only changes when the user studies, so a
+   * streak broken three days ago still reads as live until the next
+   * session. A streak is live while the last study day is today or
+   * yesterday (same day keys as `updateStudyStreak`); otherwise it is 0.
+   */
+  private liveStreak(currentStreak: number, lastStudyDate: Date | null, now = new Date()): number {
+    if (!lastStudyDate) return 0;
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const key = (d: Date) => d.toISOString().split('T')[0];
+    const last = key(new Date(lastStudyDate));
+    return last === key(today) || last === key(yesterday) ? currentStreak : 0;
+  }
 
   /**
    * Update the user's study streak. Called after reviews and session completions.

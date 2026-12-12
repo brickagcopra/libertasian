@@ -13,6 +13,7 @@ export function useSearch(filters: SearchFilters | null) {
       const body: Record<string, unknown> = { query: filters.query };
       if (filters.documentType) body['documentType'] = filters.documentType;
       if (filters.court) body['court'] = filters.court;
+      if (filters.barSubject) body['barSubject'] = filters.barSubject;
       if (filters.ponente) body['ponente'] = filters.ponente;
       if (filters.grNo) body['grNo'] = filters.grNo;
       if (filters.dateFrom) body['dateFrom'] = filters.dateFrom;

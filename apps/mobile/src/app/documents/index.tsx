@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTabBarNav } from '@/features/navigation/use-tab-bar-nav';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -15,7 +15,10 @@ import { Fab } from '@/components/ui/Fab';
 import { useTabBarClearance } from '@/components/ui/TabBar';
 import { LibraryScreen } from '@/components/screens/LibraryScreen';
 import { useDocuments } from '@/features/documents/hooks/use-documents';
-import { useFreemiumSurfaces } from '@/features/entitlements/use-freemium-surfaces';
+import {
+  useFreemiumSurfaces,
+  useSurfaceAccess,
+} from '@/features/entitlements/use-freemium-surfaces';
 import { useBarSubjects } from '@/features/study/hooks/use-bar-subjects';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useTheme } from '@/providers/theme-provider';
@@ -24,38 +27,14 @@ import type {
   LibrarySection,
 } from '@/components/screens/LibraryScreen';
 import type { DocumentFilters, DocumentListItem } from '@/features/documents/types';
+import {
+  LIBRARY_COURTS,
+  documentTypeLabel,
+  libraryGroupByLabel,
+  libraryGroupBySlug,
+  libraryGroupsFor,
+} from '@/features/documents/lib/library-groups';
 import type { PhotoTone } from '@/lib/design-tokens';
-
-// Chip labels match the API documentType enum on
-// apps/api/src/modules/search/dto/search-query.dto.ts:24:
-// ['case','statute','codal','article','outline']. The previous chips
-// "Issuances" / "Resolutions" mapped to documentType values that the DB
-// has never stored (every Library filter returned empty on prod).
-const FILTER_LABELS = ['All', 'Cases', 'Statutes', 'Codals', 'Articles', 'Outlines'] as const;
-type FilterLabel = (typeof FILTER_LABELS)[number];
-
-const COURTS = ['SUPREME_COURT', 'COURT_OF_APPEALS', 'SANDIGANBAYAN', 'CTA'] as const;
-
-function chipToDocType(label: FilterLabel): string | undefined {
-  switch (label) {
-    case 'Cases':
-      return 'case';
-    case 'Statutes':
-      return 'statute';
-    case 'Codals':
-      return 'codal';
-    case 'Articles':
-      return 'article';
-    case 'Outlines':
-      return 'outline';
-    default:
-      return undefined;
-  }
-}
-
-function courtLabel(c: string): string {
-  return c.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
-}
 
 const TONES: PhotoTone[] = ['warm', 'cool', 'sage', 'plum', 'sand', 'lime', 'ink'];
 
@@ -63,15 +42,11 @@ function toneFor(index: number): PhotoTone {
   return TONES[index % TONES.length] ?? 'warm';
 }
 
-function formatDocType(type: string): string {
-  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 function buildItems(docs: DocumentListItem[]): LibraryItem[] {
   return docs.map((doc, i) => ({
     id: doc.id,
     title: doc.title,
-    subtitle: doc.citationText ?? doc.grNo ?? formatDocType(doc.documentType),
+    subtitle: doc.citationText ?? doc.grNo ?? documentTypeLabel(doc.documentType),
     tone: toneFor(i),
   }));
 }
@@ -81,7 +56,17 @@ export default function DocumentsRoute() {
   const surfaces = useFreemiumSurfaces();
   const clearance = useTabBarClearance();
   const { theme } = useTheme();
-  const [activeFilter, setActiveFilter] = useState<FilterLabel>('All');
+  // Paid groups (decisions, bar Q&A) would list nothing for a preview-only
+  // account, so they are not offered at all.
+  const { entitled } = useSurfaceAccess();
+  const groups = useMemo(() => libraryGroupsFor(entitled), [entitled]);
+  const groupLabels = useMemo(() => groups.map((g) => g.label), [groups]);
+  // `/documents?group=jurisprudence` (the Library hub tiles) preselects a chip.
+  const { group } = useLocalSearchParams<{ group?: string }>();
+  const [chosenFilter, setActiveFilter] = useState<string>(
+    () => libraryGroupBySlug(typeof group === 'string' ? group : undefined)?.label ?? 'All',
+  );
+  const activeFilter = groupLabels.includes(chosenFilter) ? chosenFilter : 'All';
   const [searchQuery, setSearchQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [filterCourt, setFilterCourt] = useState<string>('');
@@ -90,9 +75,9 @@ export default function DocumentsRoute() {
   const { isConnected } = useNetworkState();
 
   const filters: DocumentFilters = useMemo(() => {
-    const docType = chipToDocType(activeFilter);
+    const types = libraryGroupByLabel(activeFilter)?.types ?? [];
     return {
-      ...(docType ? { documentType: docType } : {}),
+      ...(types.length > 0 ? { documentTypes: types } : {}),
       ...(filterCourt ? { court: filterCourt } : {}),
       ...(filterBarSubject ? { barSubjectCode: filterBarSubject } : {}),
       ...(submittedQuery.trim() ? { query: submittedQuery.trim() } : {}),
@@ -110,7 +95,13 @@ export default function DocumentsRoute() {
     isRefetching,
   } = useDocuments(filters);
 
-  const { data: barSubjects } = useBarSubjects();
+  // Only subjects that tag at least one document: a chip that can only ever
+  // return an empty list is a dead end.
+  const { data: allBarSubjects } = useBarSubjects();
+  const barSubjects = useMemo(
+    () => (allBarSubjects ?? []).filter((s) => s.documentCount > 0),
+    [allBarSubjects],
+  );
 
   const advancedFilterCount = useMemo(() => {
     let count = 0;
@@ -134,8 +125,10 @@ export default function DocumentsRoute() {
     }
     return Array.from(groups.entries()).map(([type, docs]) => ({
       id: type,
-      title: formatDocType(type),
-      items: buildItems(docs.slice(0, 8)),
+      title: documentTypeLabel(type),
+      // Every loaded row: "Load more" appends pages, so capping each section
+      // hid everything past the first 8 of a type.
+      items: buildItems(docs),
     }));
   }, [allDocuments]);
 
@@ -183,10 +176,11 @@ export default function DocumentsRoute() {
         </View>
       ) : null}
       <LibraryScreen
-        filterCategories={FILTER_LABELS as unknown as string[]}
+        filterCategories={groupLabels}
         activeFilter={activeFilter}
-        onFilterChange={(f) => setActiveFilter(f as FilterLabel)}
-        searchPlaceholder="Search 12,000+ cases & statutes"
+        onFilterChange={setActiveFilter}
+        featured={null}
+        searchPlaceholder="Search titles of cases, statutes & issuances"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         onSearchSubmit={() => setSubmittedQuery(searchQuery)}
@@ -294,17 +288,17 @@ export default function DocumentsRoute() {
                 Court
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {COURTS.map((c) => (
+                {LIBRARY_COURTS.map((c) => (
                   <Chip
-                    key={c}
-                    label={courtLabel(c)}
-                    selected={filterCourt === c}
-                    onPress={() => setFilterCourt(filterCourt === c ? '' : c)}
+                    key={c.value}
+                    label={c.label}
+                    selected={filterCourt === c.value}
+                    onPress={() => setFilterCourt(filterCourt === c.value ? '' : c.value)}
                   />
                 ))}
               </View>
 
-              {barSubjects && barSubjects.length > 0 ? (
+              {barSubjects.length > 0 ? (
                 <>
                   <Text
                     style={{

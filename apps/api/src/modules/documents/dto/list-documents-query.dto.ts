@@ -1,19 +1,32 @@
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsArray,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { DOCUMENT_TYPE_VALUES } from '@libertasian/types';
 
-// Mobile Library + Search filter chips send these documentType values.
-// Keep aligned with apps/api/src/modules/search/dto/search-query.dto.ts:24
-// ('case', 'statute', 'codal', 'article', 'outline'). Legacy values
-// ('rule', 'issuance', 'memorandum', 'order', 'digest', 'reviewer',
-// 'user_private_doc') stay in the whitelist for backwards compatibility
-// with consumers that already pass them; they may be pruned in a future
-// chore PR alongside a Prisma enum migration.
-const DOCUMENT_TYPES = [
-  'case', 'statute', 'codal', 'article', 'outline',
-  'rule', 'issuance', 'memorandum',
-  'order', 'digest', 'reviewer', 'user_private_doc',
-] as const;
+// The concrete `legal_documents.document_type` values come from the shared
+// DOCUMENT_TYPE_VALUES (the same list search accepts). This whitelist used to
+// hold only the abstract classes ('case', 'statute', …), which no row carries,
+// so every Library type chip returned an empty list. The legacy values below
+// stay accepted for consumers that already pass them.
+const DOCUMENT_TYPES: string[] = [
+  ...new Set<string>([
+    ...DOCUMENT_TYPE_VALUES,
+    'rule', 'issuance', 'memorandum',
+    'order', 'digest', 'reviewer', 'user_private_doc',
+  ]),
+];
 
 const STATUSES = ['draft', 'published', 'unpublished', 'archived'] as const;
 
@@ -31,11 +44,32 @@ export class ListDocumentsQueryDto {
   @IsOptional()
   limit?: number;
 
-  @ApiPropertyOptional({ enum: DOCUMENT_TYPES })
-  @IsString()
+  @ApiPropertyOptional({
+    description: 'One document type, or several comma-separated (`decision,resolution`).',
+    enum: DOCUMENT_TYPES,
+    isArray: true,
+  })
+  // `documentType=a`, `documentType=a,b` and `?documentType=a&documentType=b`
+  // all normalise to string[] so the service sees one shape.
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    const raw: unknown[] = Array.isArray(value) ? value : String(value).split(',');
+    const values = raw.map((entry) => String(entry).trim()).filter((entry) => entry.length > 0);
+    return values.length > 0 ? values : undefined;
+  })
+  @IsArray()
+  @IsIn(DOCUMENT_TYPES, { each: true })
   @IsOptional()
-  @IsIn(DOCUMENT_TYPES)
-  documentType?: string;
+  documentType?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Bar subject tag code (as listed by GET /study/bar-subjects).',
+  })
+  @IsString()
+  @MaxLength(64)
+  @Matches(/^[a-z0-9_]+$/)
+  @IsOptional()
+  barSubjectCode?: string;
 
   @ApiPropertyOptional({ enum: STATUSES })
   @IsString()
