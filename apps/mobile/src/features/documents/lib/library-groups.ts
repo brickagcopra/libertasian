@@ -25,7 +25,7 @@ export interface LibraryGroup {
    * (apps/api/src/modules/documents/documents.service.ts), so a preview-only
    * account would get an empty list. Such groups are omitted, not disabled.
    */
-  paid?: boolean;
+  entitledOnly?: boolean;
 }
 
 /**
@@ -49,7 +49,7 @@ const SC_ISSUANCE_SET = new Set<string>(SC_ISSUANCE_TYPES);
 
 export const LIBRARY_GROUPS: readonly LibraryGroup[] = [
   { slug: 'all', label: 'All', types: [] },
-  { slug: 'jurisprudence', label: 'Jurisprudence', types: sharedGroup('Decisions'), paid: true },
+  { slug: 'jurisprudence', label: 'Jurisprudence', types: sharedGroup('Decisions'), entitledOnly: true },
   { slug: 'sc-issuances', label: 'SC Issuances', types: SC_ISSUANCE_TYPES },
   { slug: 'statutes', label: 'Statutes', types: sharedGroup('Statutes') },
   {
@@ -58,12 +58,12 @@ export const LIBRARY_GROUPS: readonly LibraryGroup[] = [
     label: 'Rules',
     types: sharedGroup('Rules').filter((t) => !SC_ISSUANCE_SET.has(t)),
   },
-  { slug: 'bar-qa', label: 'Bar Q&A', types: sharedGroup('Bar Q&A'), paid: true },
+  { slug: 'bar-qa', label: 'Bar Q&A', types: sharedGroup('Bar Q&A'), entitledOnly: true },
 ];
 
 /** The groups this account can get results from, in display order. */
 export function libraryGroupsFor(entitled: boolean): readonly LibraryGroup[] {
-  return entitled ? LIBRARY_GROUPS : LIBRARY_GROUPS.filter((g) => !g.paid);
+  return entitled ? LIBRARY_GROUPS : LIBRARY_GROUPS.filter((g) => !g.entitledOnly);
 }
 
 export function libraryGroupBySlug(slug: string | undefined): LibraryGroup | undefined {

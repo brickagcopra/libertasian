@@ -22,7 +22,7 @@ interface CorpusEntry {
   icon: ComponentProps<typeof Ionicons>['name'];
   href: Href;
   /** Lists only paid document types: omitted for a preview-only account. */
-  paid?: boolean;
+  entitledOnly?: boolean;
 }
 
 /**
@@ -48,7 +48,7 @@ const CORPUS_ENTRIES: readonly CorpusEntry[] = [
     description: 'Supreme Court decisions, newest first, filterable by court and subject.',
     icon: 'hammer-outline',
     href: { pathname: '/documents', params: { group: 'jurisprudence' } },
-    paid: true,
+    entitledOnly: true,
   },
   {
     key: 'sc-issuances',
@@ -75,7 +75,7 @@ export default function LibraryHubScreen() {
   const { entitled } = useSurfaceAccess();
   // Decisions are paid content: a free account's Jurisprudence list would be
   // empty, so the tile is omitted (same rule as the derivative tiles below).
-  const corpusEntries = entitled ? CORPUS_ENTRIES : CORPUS_ENTRIES.filter((e) => !e.paid);
+  const corpusEntries = entitled ? CORPUS_ENTRIES : CORPUS_ENTRIES.filter((e) => !e.entitledOnly);
 
   // Derivative types are generated study artifacts and sit behind the same
   // entitlement as the rest of Study. They are OMITTED rather than disabled:
