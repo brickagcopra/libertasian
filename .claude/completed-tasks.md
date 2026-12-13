@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-13 — Store-only billing copy (PR #585, merged b17b2a09, deployed 17:07Z)
+- [x] Paddle declined the account (legal/professional-advice category). Did NOT hide features to pass review; switched to App Store + Google Play only.
+- [x] `businessInfo.billing` replaces paymentMethods/merchantOfRecord/appStoreBilling. /pricing (how to subscribe, store cancellation, taxes collected by Apple/Google, Team/Enterprise CTA = "Contact Sales" mailto), /terms §5, /refund-policy (Apple decides App Store refunds; we refund Play + invoiced under the 7-day rules), footer, billing settings message. All Paddle wording removed.
+- [x] Web vitest 163/163; CI 21/21. Smoke: 7 public pages 200, 0 "paddle" mentions, store copy present, Team/Enterprise mailto on /pricing, bad login 401; billing terms checked visually.
+
 ## 2026-12-13 — Payment processor alternatives + Paddle site prep (PR #579, merged 4021dcb5, deployed 2026-12-13 14:19Z)
 - [x] Researched alternatives to PayMongo/Maya/Xendit (unresponsive). Ruled out: Dragonpay (absorbed by Xendit 2026-07), Lemon Squeezy (shutting down 2027-03-31), Airwallex (GCash only for HK/AU/SG/UK/EU entities), Stripe (no PH entities). Chosen: Paddle (MoR; cards/PayPal/Apple Pay/Google Pay; NO GCash/Maya). PayPal Business = fallback (no GCash either). HitPay = later option for GCash prepaid passes.
 - [x] Google Play PH accepts GCash, PayMaya, ShopeePay, cards, PayPal, carrier billing (support.google.com/googleplay/answer/2651410, PH version). Prod `STORE_PURCHASE_AVAILABLE_ANDROID=true` and `_IOS=true` (in .env and running api). store_purchases has 0 rows; store_webhook_events = sandbox only (play 18, latest 11-22; app_store 16, latest 09-15).
