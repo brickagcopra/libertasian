@@ -6,6 +6,7 @@
 - [x] Paddle vendor account exists (display name "Libertasian LLC" by mistake; legal entity is LIBERTASIAN INC.). 0/3 onboarding tasks done.
 - [x] PR #579: `businessInfo.merchantOfRecord` (Paddle.com) + `appStoreBilling`; /terms, /refund-policy, /pricing, footer name Paddle.com as online reseller / Merchant of Record; web payment methods now Visa, Mastercard, Amex, PayPal, Apple Pay, Google Pay (GCash/Maya/QR Ph removed for web; GCash/PayMaya noted via Google Play). Web-only deploy; smoke: 6 public pages 200 with MoR text, bad login 401. CI 21/21.
 - [x] PR #581 (merged 18d275e8, deployed 14:44Z): footer links the Google Play listing (Product column "Android App" + link under the App Store QR). Smoke: /, /pricing, /terms 200 with the Play link; bad login 401. CI 21/21.
+- [x] PR #583 (merged 545ed81f, deployed 15:10Z): footer shows a Google Play QR beside the App Store QR (captioned), replacing the text link. QR generated with `qrcode`, decoded back to the listing URL with jsQR. Checked visually on live /pricing. CI 21/21.
 
 ## 2026-12-13 — Word/PDF download of generated drafts (PR #577, merged a71ba07a, deployed 2026-12-13 04:00Z)
 - [x] `POST /exports {contentType:'pleading'}` → DOCX (primary, editable) or PDF. Access: owner within org only (same rule as PleadingsService.findById); refuses drafts not yet completed.
