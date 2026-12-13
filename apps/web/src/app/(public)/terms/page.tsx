@@ -104,21 +104,18 @@ export default function TermsPage() {
               annual basis. Prices are in Philippine Pesos (PHP).
             </li>
             <li>
-              <strong>Who sells web subscriptions:</strong> Our order process is conducted by our
-              online reseller{' '}
-              <a href={businessInfo.merchantOfRecord.url}>{businessInfo.merchantOfRecord.name}</a>.{' '}
-              {businessInfo.merchantOfRecord.name} is the Merchant of Record for all our web
-              orders: it processes the payment, issues the receipt, collects any applicable tax,
-              and provides customer service for order inquiries and returns, alongside our own
-              support at <a href={`mailto:${businessInfo.email}`}>{businessInfo.email}</a>.
+              <strong>How plans are bought:</strong> {businessInfo.billing.storePlans.join(' and ')}{' '}
+              subscriptions are purchased in the LIBERTASIAN iOS or Android app through{' '}
+              {businessInfo.billing.stores.join(' or ')}. The store charges you, issues the
+              receipt and collects any applicable tax, and your purchase is also subject to that
+              store&apos;s terms. We never receive your payment details.{' '}
+              {businessInfo.billing.invoicedPlans.join(' and ')} subscriptions are agreed with us
+              in writing and invoiced directly.
             </li>
             <li>
-              <strong>In-app purchases:</strong> Subscriptions bought inside the iOS or Android
-              app are sold through {businessInfo.appStoreBilling.stores.join(' or ')} and are
-              billed, renewed, cancelled and refunded under that store&apos;s terms.
-            </li>
-            <li>
-              <strong>Cancellation:</strong> You may cancel your subscription at any time.
+              <strong>Cancellation:</strong> You may cancel your subscription at any time in your
+              store account: on iPhone, {businessInfo.billing.cancelIos}; on Android,{' '}
+              {businessInfo.billing.cancelAndroid}. Deleting the app does not cancel it.
               Cancellation takes effect at the end of the current billing period, and you keep
               access until then.
             </li>
@@ -126,9 +123,10 @@ export default function TermsPage() {
               <strong>Refunds:</strong> Refund eligibility, how to request a refund, and
               processing times are set out in our{' '}
               <Link href="/refund-policy">Refund Policy</Link>, which forms part of these Terms.
-              In summary: a full refund may be requested within 7 calendar days of your first
-              paid billing period or of an unintended renewal; duplicate and erroneous charges
-              are refunded in full at any time; and elapsed billing periods are not refundable.
+              In summary: refunds of App Store purchases are decided by Apple; for Google Play
+              purchases a full refund may be requested from us within 7 calendar days of your
+              first paid billing period or of an unintended renewal; and elapsed billing periods
+              are not refundable.
             </li>
             <li>
               <strong>Usage limits:</strong> Free and Edu plans have usage quotas (AI credits,

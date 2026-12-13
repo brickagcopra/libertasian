@@ -101,31 +101,23 @@ describe('businessInfo — registered identity', () => {
 });
 
 describe('businessInfo — payment and fulfilment disclosures', () => {
-  it('names every payment method a customer can check out with', () => {
-    // A reviewer compares the methods advertised here against the methods
-    // enabled on the merchant account. Dropping one silently makes the site
-    // under-state what we accept; the names are the disclosure.
-    for (const method of ['Visa', 'Mastercard', 'PayPal']) {
-      expect(businessInfo.paymentMethods).toContain(method);
-    }
+  it('sells self-serve plans only through the app stores', () => {
+    // There is no web checkout. Advertising card or wallet payment on the web
+    // would describe a checkout that does not exist.
+    expect(businessInfo.billing.stores).toEqual(['the App Store', 'Google Play']);
+    expect(businessInfo.billing.storePlans).toEqual(['Edu', 'Pro']);
+    expect(businessInfo.billing.invoicedPlans).toEqual(['Team', 'Enterprise']);
+    expect(JSON.stringify(businessInfo)).not.toMatch(/paddle/i);
   });
 
-  it('does not advertise wallets the web checkout cannot take', () => {
-    // Paddle's checkout offers no GCash, Maya or QR Ph. Advertising them for
-    // web checkout is the advertised-vs-enabled mismatch an audit flags.
-    for (const method of ['GCash', 'Maya', 'QR Ph']) {
-      expect(businessInfo.paymentMethods).not.toContain(method);
-    }
-  });
-
-  it('names Paddle.com as Merchant of Record', () => {
-    expect(businessInfo.merchantOfRecord.name).toBe('Paddle.com');
+  it('names GCash only as a Google Play method', () => {
+    expect(businessInfo.billing.googlePlayMethods).toContain('GCash');
   });
 
   it('keeps the payment methods as text, never as image URLs', () => {
     // CSP pins img-src to 'self' data: blob:, so a card-network logo from a
     // remote CDN renders broken — which reads as a checkout that does not work.
-    for (const method of businessInfo.paymentMethods) {
+    for (const method of businessInfo.billing.googlePlayMethods) {
       expect(method).not.toMatch(/https?:|\.svg|\.png|<img/i);
     }
   });
@@ -244,18 +236,21 @@ describe('public pages — disclosures are wired to the source of truth', () => 
     expect(footer).toContain('businessInfo.phoneDisplay');
   });
 
-  it('names the payment methods in the footer and on /pricing', () => {
-    expect(footer).toContain('businessInfo.paymentMethods');
-    expect(pricing).toContain('businessInfo.paymentMethods');
+  it('says how plans are bought in the footer, /pricing, /terms and /refund-policy', () => {
+    for (const src of [footer, pricing, terms, refunds]) {
+      expect(src).toContain('businessInfo.billing.stores');
+    }
+    for (const src of [footer, pricing, terms, refunds]) {
+      expect(src).not.toMatch(/merchantOfRecord|Paddle/);
+    }
   });
 
-  it('discloses the Merchant of Record on every page a reviewer checks', () => {
-    for (const src of [footer, pricing, terms, refunds]) {
-      expect(src).toContain('businessInfo.merchantOfRecord.name');
+  it('tells store subscribers where to cancel, not Settings → Billing', () => {
+    for (const src of [pricing, terms]) {
+      expect(src).toContain('businessInfo.billing.cancelIos');
+      expect(src).toContain('businessInfo.billing.cancelAndroid');
     }
-    for (const src of [terms, refunds]) {
-      expect(src).toContain('Merchant of Record');
-    }
+    expect(pricing).not.toMatch(/cancel at any time from\s+Settings → Billing/i);
   });
 
   it('embeds no remote image host in the payment-method markup', () => {
@@ -277,8 +272,8 @@ describe('public pages — disclosures are wired to the source of truth', () => 
 
   it('states currency, renewal and where to cancel on /pricing', () => {
     expect(pricing).toContain('Philippine Pesos (PHP)');
-    expect(pricing).toMatch(/recur automatically until cancelled/);
-    expect(pricing).toContain('Settings → Billing');
+    expect(pricing).toMatch(/recur automatically until\s+cancelled/);
+    expect(pricing).toContain('businessInfo.billing.cancelIos');
   });
 
   it('does not assert a VAT registration the BIR 2303 does not show', () => {

@@ -109,13 +109,25 @@ export interface PlanCtaContext {
  *   and bounces authenticated users to /search.)
  * - Signed in → `/settings/billing`, which owns the real checkout flow; the
  *   `plan` param preselects the plan in the Choose-a-Plan dialog.
+ * - Team / Enterprise → an email to sales, since neither is sold in-app.
  */
+/**
+ * Plans with no App Store / Google Play product (STORE_PRODUCT_MAP in the API
+ * sells only edu and pro). There is no web checkout, so these are arranged by
+ * email and invoiced directly.
+ */
+const INVOICED_PLAN_CODES = new Set(['team', 'enterprise']);
+
 export function buildPlanCtaHref(
   planCode: string,
   isFree: boolean,
   couponCode: string,
   ctx: PlanCtaContext,
 ): string {
+  if (INVOICED_PLAN_CODES.has(planCode)) {
+    const subject = `${planCode[0]?.toUpperCase() ?? ''}${planCode.slice(1)} plan enquiry`;
+    return `mailto:${businessInfo.email}?subject=${encodeURIComponent(subject)}`;
+  }
   const params = new URLSearchParams();
   if (!isFree) params.set('plan', planCode);
   const coupon = couponCode.trim();
@@ -444,16 +456,20 @@ function BillingTerms() {
       */}
       <p className="mt-3 text-sm text-warm-ink-mid">
         All amounts are in Philippine Pesos (PHP), inclusive of applicable Philippine taxes.
-        Paid plans recur automatically until cancelled, and you can cancel at any time from
-        Settings → Billing.
+        {' '}{businessInfo.billing.storePlans.join(' and ')} are subscribed to in the LIBERTASIAN
+        app through {businessInfo.billing.stores.join(' or ')}, recur automatically until
+        cancelled, and are cancelled in your store account.
+        {' '}{businessInfo.billing.invoicedPlans.join(' and ')} are arranged and invoiced
+        directly.
       </p>
 
       <dl className="mt-5 grid gap-5 text-sm text-warm-ink-mid sm:grid-cols-2">
         <div>
           <dt className="font-medium text-warm-ink">Currency</dt>
           <dd className="mt-1">
-            All prices are in Philippine Pesos (PHP) and are charged in PHP. Your bank or card
-            issuer may apply its own conversion if your account is in another currency.
+            Prices are listed in Philippine Pesos (PHP). The App Store and Google Play charge in
+            the currency of your store account, and the price shown in the app at purchase is
+            the one you pay.
           </dd>
         </div>
 
@@ -467,26 +483,27 @@ function BillingTerms() {
         </div>
 
         <div>
-          <dt className="font-medium text-warm-ink">VAT</dt>
+          <dt className="font-medium text-warm-ink">Taxes</dt>
           <dd className="mt-1">
-            Prices shown are inclusive of Philippine value-added tax (VAT) where it applies. No
-            additional tax is added at checkout, and your invoice shows the total actually
-            charged.
+            Store prices include applicable taxes, which Apple or Google collect at purchase.
+            Your store receipt shows the total actually charged.
           </dd>
         </div>
 
         <div>
-          <dt className="font-medium text-warm-ink">Accepted payment methods</dt>
+          <dt className="font-medium text-warm-ink">How to subscribe and pay</dt>
           <dd className="mt-1">
             {/* Text, not logos — our CSP blocks images from a card-network CDN. */}
-            On the web we accept {businessInfo.paymentMethods.slice(0, -1).join(', ')} and{' '}
-            {businessInfo.paymentMethods[businessInfo.paymentMethods.length - 1]}. Our order
-            process is conducted by our online reseller{' '}
-            {businessInfo.merchantOfRecord.name}, the Merchant of Record for web orders; payment
-            details are entered on its hosted checkout and are never stored on our servers. In
-            the mobile apps, subscriptions are purchased through{' '}
-            {businessInfo.appStoreBilling.stores.join(' or ')}, where Google Play also accepts{' '}
-            {businessInfo.appStoreBilling.googlePlayWallets.join(' and ')}.
+            Create your account, then subscribe to{' '}
+            {businessInfo.billing.storePlans.join(' or ')} in the LIBERTASIAN app on iPhone or
+            Android. Payment is handled by {businessInfo.billing.stores.join(' or ')}; on Google
+            Play in the Philippines you can pay with{' '}
+            {businessInfo.billing.googlePlayMethods.slice(0, -1).join(', ')} or{' '}
+            {businessInfo.billing.googlePlayMethods[businessInfo.billing.googlePlayMethods.length - 1]}.
+            Your plan then applies on libertasian.com too when you sign in with the same account.
+            We never see or store your payment details. For{' '}
+            {businessInfo.billing.invoicedPlans.join(' or ')}, email us and we will invoice you
+            directly.
           </dd>
         </div>
 
@@ -502,17 +519,19 @@ function BillingTerms() {
         <div>
           <dt className="font-medium text-warm-ink">Cancellation</dt>
           <dd className="mt-1">
-            Cancel at any time from Settings → Billing. Cancellation takes effect at the end of
-            the current billing period and you keep access until then. There is no cancellation
-            fee and no minimum term.
+            Cancel at any time in your store account: on iPhone, {businessInfo.billing.cancelIos};
+            on Android, {businessInfo.billing.cancelAndroid}. Deleting the app does not cancel
+            the subscription. Cancellation takes effect at the end of the current billing period
+            and you keep access until then. There is no cancellation fee and no minimum term.
           </dd>
         </div>
 
         <div>
           <dt className="font-medium text-warm-ink">Refunds</dt>
           <dd className="mt-1">
-            A full refund may be requested within 7 calendar days of your first paid period or of
-            an unintended renewal. See the{' '}
+            Refunds for App Store purchases are decided by Apple; for Google Play purchases we can
+            refund within 7 calendar days of your first paid period or of an unintended renewal.
+            See the{' '}
             <Link href="/refund-policy" className="underline hover:text-warm-accent-deep">
               Refund Policy
             </Link>{' '}
@@ -664,7 +683,7 @@ function DynamicPlanCard({
 
   // Resolve CTA text
   const ctaText = plan.ctaText
-    ?? (isFree ? 'Get Started Free' : plan.code === 'enterprise' ? 'Contact Sales' : 'Start Now');
+    ?? (isFree ? 'Get Started Free' : INVOICED_PLAN_CODES.has(plan.code) ? 'Contact Sales' : 'Start Now');
 
   return (
     <div
@@ -834,7 +853,7 @@ function StaticPlanCard({
         couponCode={couponCode}
         ctx={ctaContext}
         label={
-          isFree ? 'Get Started Free' : plan.code === 'enterprise' ? 'Contact Sales' : 'Start Now'
+          isFree ? 'Get Started Free' : INVOICED_PLAN_CODES.has(plan.code) ? 'Contact Sales' : 'Start Now'
         }
         className={`mt-6 block w-full rounded-full px-4 py-2.5 text-center text-sm font-semibold transition ${
           plan.highlight

@@ -3,9 +3,8 @@
 /**
  * The single source of truth for who operates this service.
  *
- * Payment providers (Paddle, and before it the PH gateways Xendit, PayMongo,
- * Maya, Dragonpay) run a KYC audit of the public website during merchant
- * activation, and they compare what is published
+ * Payment providers (the PH gateways Xendit, PayMongo, Maya, Dragonpay, and
+ * Paddle) run a KYC audit of the public website during merchant activation, and they compare what is published
  * here against the SEC/DTI certificate. Before this const existed the entity
  * name was hardcoded in six places in three different spellings, and the
  * published contact addresses included three mailboxes that reject at SMTP.
@@ -62,45 +61,30 @@ export const businessInfo = {
     email: 'dpo@libertasian.com',
   },
   /**
-   * Payment methods named in text on /pricing and in the footer.
+   * How paid plans are bought. Text only: card-network and wallet logos would
+   * come from their owners' CDNs, which our CSP (`img-src 'self' data: blob:`)
+   * blocks, and a broken logo reads as a checkout that does not work.
    *
-   * Text only, deliberately. Card-network and wallet brand marks are served
-   * from their owners' CDNs, and our CSP pins `img-src 'self' data: blob:` —
-   * a remote logo renders as a broken image, which reads to a KYC reviewer as
-   * a checkout that does not work. If these ever become images they must be
-   * self-hosted SVG under /public.
+   * Since 2026-12-13 there is NO web checkout (WEB_CHECKOUT_ENABLED=false).
+   * Paddle declined the account because the product is legal software, and
+   * the PH gateways never activated, so self-serve plans are sold only as
+   * in-app subscriptions through Apple and Google, who are the seller of
+   * record, charge the buyer, and handle cancellation and their refunds.
+   * Team and Enterprise have no store product (see STORE_PRODUCT_MAP in the
+   * API) and are arranged and invoiced directly.
    *
-   * Keep this list aligned with the methods actually enabled on the merchant
-   * account. Advertising a method the gateway has not approved is the kind of
-   * mismatch a website audit is looking for.
-   *
-   * These are the methods Paddle's web checkout offers. GCash, Maya and QR Ph
-   * are not among them, so they are not advertised for web checkout; they
-   * stay reachable on Android through Google Play billing (see
-   * `appStoreBilling`).
+   * `googlePlayMethods` is what Google Play lists for the Philippines
+   * (support.google.com/googleplay/answer/2651410, PH version, read
+   * 2026-12-13). Apple's methods vary by Apple Account, so none are named.
    */
-  paymentMethods: ['Visa', 'Mastercard', 'American Express', 'PayPal', 'Apple Pay', 'Google Pay'],
-  /**
-   * Who sells web subscriptions. Paddle is the Merchant of Record: it is the
-   * legal seller of the order, collects and remits tax, and handles order
-   * inquiries and refunds for web purchases. Paddle's account review expects
-   * the site's terms to say so in these words, so /terms, /refund-policy,
-   * /pricing and the footer all read this one constant.
-   */
-  merchantOfRecord: {
-    name: 'Paddle.com',
-    url: 'https://www.paddle.com',
-    buyerSupportUrl: 'https://paddle.net',
-  },
-  /**
-   * In-app purchases in the iOS and Android apps are sold by Apple and Google
-   * under their own billing rules, not through Paddle. Google Play in the
-   * Philippines accepts GCash and PayMaya, which is how wallet payments remain
-   * available.
-   */
-  appStoreBilling: {
+  billing: {
     stores: ['the App Store', 'Google Play'],
-    googlePlayWallets: ['GCash', 'PayMaya'],
+    storePlans: ['Edu', 'Pro'],
+    invoicedPlans: ['Team', 'Enterprise'],
+    googlePlayMethods: ['credit and debit cards', 'GCash', 'PayMaya', 'ShopeePay', 'PayPal'],
+    appleRefundUrl: 'https://reportaproblem.apple.com',
+    cancelIos: 'Settings → your name → Subscriptions on your iPhone or iPad',
+    cancelAndroid: 'Google Play → profile icon → Payments & subscriptions → Subscriptions',
   },
   /**
    * How the product reaches the buyer.

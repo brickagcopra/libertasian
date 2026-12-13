@@ -143,21 +143,18 @@ export async function PublicFooter() {
         </div>
 
         {/*
-          Accepted payment methods, in text. See businessInfo.paymentMethods for
-          why these are not logos.
+          How plans are bought, in text. See businessInfo.billing for why there
+          are no payment logos and no web checkout.
         */}
         <div
           className="mx-auto mt-10 max-w-[1320px] border-t pt-6 text-xs opacity-70"
           style={{ borderColor: 'rgba(246,241,232,0.15)', color: 'var(--warm-cream)' }}
         >
           <p>
-            <span className="opacity-70">We accept:</span>{' '}
-            {businessInfo.paymentMethods.join(' · ')}
-          </p>
-          <p className="mt-1.5 opacity-70">
-            Web orders are processed by our online reseller {businessInfo.merchantOfRecord.name},
-            the Merchant of Record. In-app purchases are made through{' '}
-            {businessInfo.appStoreBilling.stores.join(' or ')}.
+            Paid plans are subscribed to in the LIBERTASIAN app through{' '}
+            {businessInfo.billing.stores.join(' or ')}. On Google Play in the Philippines you
+            can pay with {businessInfo.billing.googlePlayMethods.join(', ')}.{' '}
+            {businessInfo.billing.invoicedPlans.join(' and ')} plans are invoiced directly.
           </p>
           <p className="mt-1.5 opacity-70">
             Digital subscription — access is granted{' '}

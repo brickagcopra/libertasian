@@ -19,11 +19,11 @@ export default function RefundPolicyPage() {
         <Link href="/terms">Terms of Service</Link>.
       </p>
       <p className="mt-2 text-sm text-gray-600">
-        Web orders are sold by our online reseller{' '}
-        <a href={businessInfo.merchantOfRecord.url}>{businessInfo.merchantOfRecord.name}</a>, the
-        Merchant of Record, which issues approved refunds for web purchases. Purchases made inside
-        the iOS or Android app are refunded by {businessInfo.appStoreBilling.stores.join(' or ')}{' '}
-        under that store&apos;s refund rules.
+        {businessInfo.billing.storePlans.join(' and ')} subscriptions are bought in the{' '}
+        {businessInfo.tradeName} app through {businessInfo.billing.stores.join(' or ')}, which
+        take the payment. Who can refund you depends on the store, as set out below.{' '}
+        {businessInfo.billing.invoicedPlans.join(' and ')} subscriptions are invoiced by us
+        directly and refunded by us.
       </p>
 
       <div className="prose prose-gray mt-10 max-w-none text-sm leading-relaxed text-gray-700">
@@ -66,6 +66,20 @@ export default function RefundPolicyPage() {
         </Section>
 
         <Section title="3. Refund eligibility">
+          <p>
+            <strong>App Store purchases.</strong> Apple processes every App Store payment and
+            decides every App Store refund; we have no way to issue one. Request it from Apple
+            at{' '}
+            <a href={businessInfo.billing.appleRefundUrl}>
+              {businessInfo.billing.appleRefundUrl.replace('https://', '')}
+            </a>
+            . If Apple declines and you believe the charge was our fault, contact us and we will
+            help you make the case.
+          </p>
+          <p>
+            <strong>Google Play and invoiced purchases.</strong> We issue these refunds
+            ourselves:
+          </p>
           <ul>
             <li>
               <strong>First paid period — 7 days.</strong> If you are dissatisfied with your first
@@ -80,8 +94,7 @@ export default function RefundPolicyPage() {
             </li>
             <li>
               <strong>Duplicate or erroneous charges.</strong> Refunded in full at any time, with
-              no window. If you were billed twice for the same period, or billed after a
-              confirmed cancellation, tell us and we will return the money.
+              no window.
             </li>
             <li>
               <strong>Service failure.</strong> If a sustained outage or defect prevented you from
@@ -108,34 +121,42 @@ export default function RefundPolicyPage() {
         </Section>
 
         <Section title="5. How to request a refund">
+          <ul>
+            <li>
+              <strong>App Store:</strong> request it from Apple at{' '}
+              <a href={businessInfo.billing.appleRefundUrl}>
+                {businessInfo.billing.appleRefundUrl.replace('https://', '')}
+              </a>
+              .
+            </li>
+            <li>
+              <strong>Google Play:</strong> within 48 hours of the charge you can request it
+              yourself from your Google Play order history. After that, or if you prefer, email us
+              as below and we will refund it through Google Play.
+            </li>
+            <li>
+              <strong>Invoiced plans:</strong> email us as below.
+            </li>
+          </ul>
           <p>
             Email <a href={`mailto:${businessInfo.email}`}>{businessInfo.email}</a> from the email
             address on the account, with the subject line <strong>Refund request</strong>. Include:
           </p>
           <ul>
-            <li>the invoice number (from your receipt email, or Settings → Billing);</li>
+            <li>the order number from your Google Play receipt, or our invoice number;</li>
             <li>the date and amount of the charge; and</li>
             <li>a one-line reason — it helps us fix the underlying problem.</li>
           </ul>
           <p>
             You can also reach us by phone on{' '}
             <a href={`tel:${businessInfo.phone}`}>{businessInfo.phoneDisplay}</a> during the support
-            hours
-            listed on the <Link href="/contact">Contact page</Link>, but please follow up by email
-            so there is a written record of the request.
-          </p>
-          <p>
-            For a web purchase you may instead contact {businessInfo.merchantOfRecord.name}{' '}
-            directly at{' '}
-            <a href={businessInfo.merchantOfRecord.buyerSupportUrl}>
-              {businessInfo.merchantOfRecord.buyerSupportUrl.replace('https://', '')}
-            </a>
-            , using the order details in your receipt email. For an in-app purchase, request the
-            refund from the App Store or Google Play, which decide refunds on purchases they sold.
+            hours listed on the <Link href="/contact">Contact page</Link>, but please follow up by
+            email so there is a written record of the request.
           </p>
         </Section>
 
         <Section title="6. Processing time">
+          <p>These times apply to refunds we issue. Apple sets its own.</p>
           <ul>
             <li>
               <strong>Acknowledgement:</strong> within 1 business day of receiving your request.

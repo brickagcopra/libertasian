@@ -176,7 +176,7 @@ describe('BillingPage — recurring subscription UI', () => {
     it('hides Upgrade and points to the mobile apps', () => {
       render(<BillingPage />);
       expect(screen.queryByRole('button', { name: /^upgrade$/i })).not.toBeInTheDocument();
-      expect(screen.getByText(/online checkout isn.t available yet/i)).toBeInTheDocument();
+      expect(screen.getByText(/plans are purchased in the libertasian app/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Android' })).toHaveAttribute(
         'href',
         'https://play.google.com/store/apps/details?id=com.libertasian.app',
