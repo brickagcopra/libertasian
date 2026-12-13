@@ -1,11 +1,12 @@
 # Completed Tasks
 
-## 2026-12-13 — Word/PDF download of generated drafts (branch feature/draft-word-pdf-export, PR pending)
+## 2026-12-13 — Word/PDF download of generated drafts (PR #577, merged a71ba07a, deployed 2026-12-13 04:00Z)
 - [x] `POST /exports {contentType:'pleading'}` → DOCX (primary, editable) or PDF. Access: owner within org only (same rule as PleadingsService.findById); refuses drafts not yet completed.
 - [x] Layout model `apps/api/src/modules/exports/draft-document.ts` (pure, unit-tested) + renderers `draft-renderers.ts`. Format = Efficient Use of Paper Rule A.M. No. 11-9-4-SC (verified: 8.5"x13" paper — NOT A4 — 14-pt, margins 1.5 L / 1.2 T / 1.0 R / 1.0 B, pages numbered). DOCX font Bookman Old Style; PDF Times.
 - [x] Per category: court filings get a PH caption from the inputs (Republic of the Philippines / court / parties - versus - / docket / x---x) and a right-half counsel block (Roll/PTR/IBP/MCLE) if the draft has none; affidavits get a venue header + jurat; contracts get IN WITNESS WHEREOF, party/witness lines and an acknowledgment if missing; letters untitled. Generated caption/party sections are dropped; inline [SOURCE uuid§uuid] markers stripped. Last page = "DRAFTING NOTES — REMOVE BEFORE FILING OR SIGNING" (controlling law, checklist, sources).
 - [x] Web + mobile draft detail pages: Export (PDF / Word) button when completed; web breadcrumb renamed Drafting Skills.
 - [x] Tests: API exports 105/105 (layout, renderer page geometry, access), mobile pleadings/exports 27+3, web exports/pleadings 48; api+mobile tsc clean.
+- [x] Deployed api+web (no migration; `migrate status` up to date), nginx reloaded. Smoke: home 200, bad login 401, POST /exports unauth 401; rendered a sample DOCX (PK) + PDF (%PDF) with the compiled dist inside the prod api container. CI 21/21.
 
 ## 2026-12-12 — Drafting skills across 15 PH practice areas (PR #574, merged e7c2ef65, deployed 2026-12-13 02:22Z)
 - [x] Reviewed legalskills-ai.pages.dev (US prompt library: 22 areas, a 5-step framing/authority/inputs/draft/verify method). Only the concept was reused; skills are behind a paywall and none of their content was copied.
