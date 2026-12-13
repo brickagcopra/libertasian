@@ -58,7 +58,7 @@ describe('PublicFooter', () => {
     expect(qrLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('links the Google Play listing under the QR', async () => {
+  it('links the Google Play listing through its own QR', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('boom')) as unknown as typeof fetch;
     render(await PublicFooter());
 
