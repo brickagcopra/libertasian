@@ -85,6 +85,24 @@ export const businessInfo = {
     appleRefundUrl: 'https://reportaproblem.apple.com',
     cancelIos: 'Settings → your name → Subscriptions on your iPhone or iPad',
     cancelAndroid: 'Google Play → profile icon → Payments & subscriptions → Subscriptions',
+    /**
+     * Philippine storefront prices in whole pesos, as set in App Store Connect
+     * and the Play Console. The pricing page shows these for the store plans
+     * instead of the `plans` table, because the store price is what the
+     * customer actually pays. They differ by store: Play adds 12% VAT to the
+     * entered price and rounds to ₱50 steps, so it cannot hit ₱1,990 exactly.
+     * Change a price in the console first, then here.
+     */
+    storePrices: {
+      edu: {
+        monthly: { appStore: 499, googlePlay: 500 },
+        annual: { appStore: 4990, googlePlay: 5000 },
+      },
+      pro: {
+        monthly: { appStore: 1990, googlePlay: 2000 },
+        annual: { appStore: 19990, googlePlay: 20000 },
+      },
+    },
   },
   /**
    * How the product reaches the buyer.
