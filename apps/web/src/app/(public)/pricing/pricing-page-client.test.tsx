@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 import {
+  buildPlanCtaHref,
   PricingPageClient,
   STATIC_COMPARISON_FEATURES,
 } from './pricing-page-client';
@@ -691,5 +692,23 @@ describe('free plan card copy matches the comparison table', () => {
         .getAllByText('Offline mobile reading')
         .some((el) => el.tagName === 'LI'),
     ).toBe(true);
+  });
+});
+
+describe('buildPlanCtaHref — plans with no in-app product', () => {
+  // Team and Enterprise are not sold in the App Store or Google Play, and there
+  // is no web checkout, so their CTA must reach a person rather than a dead
+  // checkout.
+  it.each(['team', 'enterprise'])('%s goes to a sales email', (code) => {
+    for (const isAuthenticated of [false, true]) {
+      const href = buildPlanCtaHref(code, false, '', { isAuthenticated, currentPlanCode: null });
+      expect(href.startsWith('mailto:support@libertasian.com?subject=')).toBe(true);
+    }
+  });
+
+  it('keeps edu and pro on the account flow', () => {
+    expect(
+      buildPlanCtaHref('edu', false, '', { isAuthenticated: false, currentPlanCode: null }),
+    ).toBe('/register?plan=edu');
   });
 });

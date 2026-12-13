@@ -212,8 +212,8 @@ function CurrentPlanSection() {
           </div>
           {!checkoutAvailable && !availabilityLoading && planCode !== 'enterprise' && (
             <p className="mt-4 text-sm text-muted-foreground">
-              Online checkout isn&apos;t available yet. To upgrade, subscribe in the
-              LIBERTASIAN app on{' '}
+              Plans are purchased in the LIBERTASIAN app. To upgrade, subscribe in the app
+              on{' '}
               <a
                 href="https://apps.apple.com/app/id6788971669"
                 target="_blank"
@@ -231,7 +231,11 @@ function CurrentPlanSection() {
               >
                 Android
               </a>
-              , then sign in here with the same account.
+              , then sign in here with the same account. For Team or Enterprise, email{' '}
+              <a href="mailto:support@libertasian.com" className="underline underline-offset-2">
+                support@libertasian.com
+              </a>
+              .
             </p>
           )}
         </CardContent>
