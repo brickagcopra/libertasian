@@ -173,15 +173,14 @@ describe('footer links — KYC reachability', () => {
   });
 
   // The 2026-08-05 KYC flag was for advertising apps that were not downloadable.
-  // iOS shipped 2026-08-28 so it is advertised again, pinned to the real listing
-  // rather than a placeholder href; Play still 404s, so Android stays out.
-  it('advertises only the app-store listing that exists', () => {
-    const labels = footer.productLinks.map((l) => l.label);
-    expect(labels).not.toContain('Android App');
-    expect(labels).toContain('iOS App');
-
+  // iOS shipped 2026-08-28 and Android 2026-11-22, so both are advertised again,
+  // each pinned to its real listing rather than a placeholder href.
+  it('advertises both app-store listings at their real URLs', () => {
     const ios = footer.productLinks.find((l) => l.label === 'iOS App');
     expect(ios?.href).toBe('https://apps.apple.com/app/libertasian/id6788971669');
+
+    const android = footer.productLinks.find((l) => l.label === 'Android App');
+    expect(android?.href).toBe('https://play.google.com/store/apps/details?id=com.libertasian.app');
   });
 
   it('points "About" at the About page, not the blog', () => {

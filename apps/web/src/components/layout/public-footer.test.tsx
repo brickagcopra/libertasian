@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import { PublicFooter } from './public-footer';
-import { APP_STORE_URL } from './app-store-qr';
+import { APP_STORE_URL, PLAY_STORE_URL } from './app-store-qr';
 import { DEFAULT_HOMEPAGE_CONTENT } from '@/features/homepage/server/homepage-content';
 
 describe('PublicFooter', () => {
@@ -56,6 +56,21 @@ describe('PublicFooter', () => {
     expect(qrLink).toHaveAttribute('href', APP_STORE_URL);
     expect(qrLink).toHaveAttribute('target', '_blank');
     expect(qrLink).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('links the Google Play listing under the QR', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('boom')) as unknown as typeof fetch;
+    render(await PublicFooter());
+
+    const play = screen.getByRole('link', {
+      name: 'Get the LIBERTASIAN Android app on Google Play',
+    });
+    expect(play).toHaveAttribute('href', PLAY_STORE_URL);
+    expect(play).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Android App' })).toHaveAttribute(
+      'href',
+      PLAY_STORE_URL,
+    );
   });
 
   // The QR encodes APP_STORE_URL as baked pixels. If the "iOS App" text link

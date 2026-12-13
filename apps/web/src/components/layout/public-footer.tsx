@@ -5,7 +5,7 @@ import {
   getHomepageContent,
 } from '@/features/homepage/server/homepage-content';
 
-import { APP_STORE_URL, AppStoreQr } from './app-store-qr';
+import { APP_STORE_URL, AppStoreQr, PLAY_STORE_URL } from './app-store-qr';
 
 export async function PublicFooter() {
   const content = await getHomepageContent();
@@ -96,7 +96,7 @@ export async function PublicFooter() {
                 className="mb-2 text-[11px] uppercase tracking-[1px] opacity-50"
                 style={{ fontFamily: 'var(--font-mono)', color: 'var(--warm-cream)' }}
               >
-                Get the iOS app
+                Get the app
               </p>
               <a
                 href={APP_STORE_URL}
@@ -107,6 +107,16 @@ export async function PublicFooter() {
                 className="inline-block rounded-xl bg-white p-2.5 transition-opacity hover:opacity-90"
               >
                 <AppStoreQr />
+              </a>
+              <a
+                href={PLAY_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Get the LIBERTASIAN Android app on Google Play"
+                className="mt-2 block text-xs underline underline-offset-2 opacity-70 transition-opacity hover:opacity-100"
+                style={{ color: 'var(--warm-cream)' }}
+              >
+                Android: get it on Google Play
               </a>
             </div>
           </div>

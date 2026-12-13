@@ -7,6 +7,9 @@
  */
 export const APP_STORE_URL = 'https://apps.apple.com/app/libertasian/id6788971669';
 
+/** Google Play listing, live since 2026-11-22. No QR for this one yet. */
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.libertasian.app';
+
 /**
  * App Store QR code for {@link APP_STORE_URL}, committed as inline SVG.
  *
