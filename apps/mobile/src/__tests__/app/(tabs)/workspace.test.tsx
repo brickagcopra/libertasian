@@ -155,7 +155,7 @@ describe('WorkspaceTab', () => {
     expect(getByText('Tasks')).toBeTruthy();
     expect(getByText('Memos')).toBeTruthy();
     expect(getByText('Comparisons')).toBeTruthy();
-    expect(getByText('Pleadings')).toBeTruthy();
+    expect(getByText('Drafting')).toBeTruthy();
   });
 
   it('shows empty state for matters', () => {

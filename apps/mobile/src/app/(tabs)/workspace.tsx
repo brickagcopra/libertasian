@@ -315,7 +315,7 @@ function WorkspaceTabScreen() {
         />
         <StatCard
           icon="create-outline"
-          label="Pleadings"
+          label="Drafting"
           count={totalPleadings}
           color="#c2410c"
           onPress={() => router.push('/workspace/pleadings')}
