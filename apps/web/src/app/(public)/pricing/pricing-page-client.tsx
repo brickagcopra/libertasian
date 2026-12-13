@@ -691,7 +691,10 @@ function DynamicPlanCard({
         </div>
       )}
 
-      {plan.trialEnabled && plan.trialDurationDays > 0 && (
+      {/* No trial on store plans: neither App Store Connect nor the Play
+          Console has a free trial or intro offer, so the plans-table trial
+          does not apply to what the customer actually buys. */}
+      {!storePrices && plan.trialEnabled && plan.trialDurationDays > 0 && (
         <p className="mt-1 text-xs font-medium text-blue-600">
           {plan.trialDurationDays}-day free trial
         </p>
