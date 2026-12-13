@@ -10,6 +10,7 @@ import {
   useDeletePleading,
 } from '@/features/pleadings/hooks/use-pleadings';
 import { SkillGuidance } from '@/features/pleadings/components/generate-pleading-dialog';
+import { ExportButton } from '@/features/exports/components/export-button';
 import {
   PLEADING_CATEGORY_LABELS,
   PLEADING_STATUS_COLORS,
@@ -86,7 +87,7 @@ export default function PleadingDetailPage() {
       {/* Breadcrumb */}
       <div className="text-sm text-gray-500">
         <Link href="/workspace/pleadings" className="hover:text-gray-700">
-          Pleadings
+          Drafting Skills
         </Link>
         <span className="mx-2">/</span>
         <span className="text-gray-900">{pleading.template.name}</span>
@@ -127,14 +128,26 @@ export default function PleadingDetailPage() {
             </p>
           )}
         </div>
-        <button
-          onClick={handleDelete}
-          disabled={deletePleading.isPending}
-          className="rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
-        >
-          {deletePleading.isPending ? 'Deleting...' : 'Delete'}
-        </button>
+        <div className="flex items-center gap-2">
+          {pleading.status === 'completed' && (
+            <ExportButton contentType="pleading" contentId={pleadingId} />
+          )}
+          <button
+            onClick={handleDelete}
+            disabled={deletePleading.isPending}
+            className="rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+          >
+            {deletePleading.isPending ? 'Deleting...' : 'Delete'}
+          </button>
+        </div>
       </div>
+      {pleading.status === 'completed' && (
+        <p className="-mt-3 text-xs text-gray-500">
+          Word and PDF downloads use the Supreme Court&apos;s Efficient Use of Paper
+          Rule format (8.5&quot; &times; 13&quot;, 14-point). The last page holds
+          drafting notes to remove before filing.
+        </p>
+      )}
 
       {/* Input Data Summary */}
       {pleading.inputData && Object.keys(pleading.inputData).length > 0 && (

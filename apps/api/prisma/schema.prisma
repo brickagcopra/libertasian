@@ -3162,7 +3162,7 @@ model ExportJob {
   organizationId String    @map("organization_id") @db.Uuid
   userId         String    @map("user_id") @db.Uuid
   contentType    String    @map("content_type") @db.VarChar(30)
-  // contentType: digest, memo, note
+  // contentType: digest, memo, note, pleading
   contentId      String    @map("content_id") @db.Uuid
   format         String    @db.VarChar(10)
   // format: pdf, docx

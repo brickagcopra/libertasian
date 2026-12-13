@@ -10,6 +10,11 @@ import {
   BorderStyle,
 } from 'docx';
 
+import { buildDraftLayout, type DraftExportData } from './draft-document';
+import { renderDraftDocx, renderDraftPdf } from './draft-renderers';
+
+export type { DraftExportData } from './draft-document';
+
 // ---------------------------------------------------------------------------
 // Types for content passed to generator
 // ---------------------------------------------------------------------------
@@ -508,5 +513,19 @@ export class ExportGeneratorService {
     const doc = new Document({ sections: [{ children }] });
     const buffer = await Packer.toBuffer(doc);
     return { buffer: Buffer.from(buffer), filename: safeName(noteTitle, 'note', 'docx') };
+  }
+
+  // =======================================================================
+  // DRAFT (drafting-skill output) — Philippine court/instrument format
+  // =======================================================================
+
+  async generateDraftDocx(data: DraftExportData): Promise<{ buffer: Buffer; filename: string }> {
+    const layout = buildDraftLayout(data);
+    return { buffer: await renderDraftDocx(layout), filename: `${layout.fileStem}-draft.docx` };
+  }
+
+  async generateDraftPdf(data: DraftExportData): Promise<{ buffer: Buffer; filename: string }> {
+    const layout = buildDraftLayout(data);
+    return { buffer: await renderDraftPdf(layout), filename: `${layout.fileStem}-draft.pdf` };
   }
 }

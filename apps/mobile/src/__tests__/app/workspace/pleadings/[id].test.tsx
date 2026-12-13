@@ -3,7 +3,17 @@ import { render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null }, useLocalSearchParams: jest.fn(() => ({ id: 'p-1' })), router: { back: jest.fn(), push: jest.fn() } }));
+  Stack: {
+    Screen: ({ options }: { options?: { headerRight?: () => React.ReactNode } }) =>
+      options?.headerRight ? <>{options.headerRight()}</> : null,
+  },
+  useLocalSearchParams: jest.fn(() => ({ id: 'p-1' })), router: { back: jest.fn(), push: jest.fn() } }));
+jest.mock('@/features/exports/components/export-button', () => ({
+  ExportButton: ({ contentType, contentId }: { contentType: string; contentId: string }) => {
+    const { Text } = require('react-native');
+    return <Text>{`export:${contentType}:${contentId}`}</Text>;
+  },
+}));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: ({ name }: { name: string }) => { const { Text } = require('react-native'); return <Text>{name}</Text>; } }));
 
 const mockUsePleading = jest.fn();
@@ -58,5 +68,30 @@ describe('PleadingDetailScreen', () => {
     });
     const { getByText } = render(<PleadingDetailScreen />, { wrapper: createWrapper() });
     expect(getByText(/Prayer/)).toBeTruthy();
+    expect(getByText('export:pleading:p-1')).toBeTruthy();
+  });
+
+  it('offers no download while the draft is still generating', () => {
+    mockUsePleading.mockReturnValue({
+      data: {
+        id: 'p-1',
+        template: { id: 'tpl-1', name: 'Motion to Dismiss', category: 'motion' },
+        status: 'generating',
+        generatedOutput: null,
+        citationsJson: [],
+        inputData: {},
+        createdAt: '2024-03-01T00:00:00Z',
+        updatedAt: '2024-03-01T00:00:00Z',
+        matterId: null,
+        matter: null,
+        modelRunId: null,
+        userId: 'u1',
+        organizationId: 'org1',
+      },
+      isLoading: false,
+      error: null,
+    });
+    const { queryByText } = render(<PleadingDetailScreen />, { wrapper: createWrapper() });
+    expect(queryByText(/^export:/)).toBeNull();
   });
 });

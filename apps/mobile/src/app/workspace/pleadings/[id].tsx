@@ -16,6 +16,7 @@ import {
   useDeletePleading,
 } from '../../../features/pleadings/hooks/use-pleadings';
 import { SkillGuidance } from '../../../features/pleadings/components/skill-guidance';
+import { ExportButton } from '../../../features/exports/components/export-button';
 import { PLEADING_CATEGORY_LABELS } from '../../../features/pleadings/types';
 import type { PleadingSectionOutput } from '../../../features/pleadings/types';
 
@@ -99,12 +100,21 @@ export default function PleadingDetailScreen() {
         options={{
           title: pleading.template.name,
           headerRight: () => (
-            <TouchableOpacity
-              onPress={handleDelete}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons name="trash-outline" size={22} color="#dc2626" />
-            </TouchableOpacity>
+            <View style={styles.headerActions}>
+              {pleading.status === 'completed' && id && (
+                <ExportButton
+                  contentType="pleading"
+                  contentId={id}
+                  title={pleading.generatedOutput?.title ?? pleading.template.name}
+                />
+              )}
+              <TouchableOpacity
+                onPress={handleDelete}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="trash-outline" size={22} color="#dc2626" />
+              </TouchableOpacity>
+            </View>
           ),
         }}
       />
@@ -297,6 +307,7 @@ const styles = StyleSheet.create({
   backButtonText: { fontSize: 14, fontWeight: '500', color: '#374151' },
 
   metaRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
   badgeText: { fontSize: 11, fontWeight: '600', textTransform: 'capitalize' },
 

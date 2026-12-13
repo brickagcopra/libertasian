@@ -16,6 +16,6 @@ export class ListExportsQueryDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['digest', 'memo', 'note'])
+  @IsIn(['digest', 'memo', 'note', 'pleading'])
   contentType?: string;
 }
