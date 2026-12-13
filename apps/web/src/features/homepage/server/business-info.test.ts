@@ -102,12 +102,24 @@ describe('businessInfo — registered identity', () => {
 
 describe('businessInfo — payment and fulfilment disclosures', () => {
   it('names every payment method a customer can check out with', () => {
-    // A gateway reviewer compares the methods advertised here against the
-    // methods enabled on the merchant account. Dropping one silently makes the
-    // site under-state what we accept; the names are the disclosure.
-    for (const method of ['Visa', 'Mastercard', 'GCash', 'Maya', 'QR Ph']) {
+    // A reviewer compares the methods advertised here against the methods
+    // enabled on the merchant account. Dropping one silently makes the site
+    // under-state what we accept; the names are the disclosure.
+    for (const method of ['Visa', 'Mastercard', 'PayPal']) {
       expect(businessInfo.paymentMethods).toContain(method);
     }
+  });
+
+  it('does not advertise wallets the web checkout cannot take', () => {
+    // Paddle's checkout offers no GCash, Maya or QR Ph. Advertising them for
+    // web checkout is the advertised-vs-enabled mismatch an audit flags.
+    for (const method of ['GCash', 'Maya', 'QR Ph']) {
+      expect(businessInfo.paymentMethods).not.toContain(method);
+    }
+  });
+
+  it('names Paddle.com as Merchant of Record', () => {
+    expect(businessInfo.merchantOfRecord.name).toBe('Paddle.com');
   });
 
   it('keeps the payment methods as text, never as image URLs', () => {
@@ -236,6 +248,15 @@ describe('public pages — disclosures are wired to the source of truth', () => 
   it('names the payment methods in the footer and on /pricing', () => {
     expect(footer).toContain('businessInfo.paymentMethods');
     expect(pricing).toContain('businessInfo.paymentMethods');
+  });
+
+  it('discloses the Merchant of Record on every page a reviewer checks', () => {
+    for (const src of [footer, pricing, terms, refunds]) {
+      expect(src).toContain('businessInfo.merchantOfRecord.name');
+    }
+    for (const src of [terms, refunds]) {
+      expect(src).toContain('Merchant of Record');
+    }
   });
 
   it('embeds no remote image host in the payment-method markup', () => {

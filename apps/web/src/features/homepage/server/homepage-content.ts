@@ -3,8 +3,9 @@
 /**
  * The single source of truth for who operates this service.
  *
- * Payment gateways (Xendit, PayMongo, Maya, Dragonpay) run a KYC audit of the
- * public website during merchant activation, and they compare what is published
+ * Payment providers (Paddle, and before it the PH gateways Xendit, PayMongo,
+ * Maya, Dragonpay) run a KYC audit of the public website during merchant
+ * activation, and they compare what is published
  * here against the SEC/DTI certificate. Before this const existed the entity
  * name was hardcoded in six places in three different spellings, and the
  * published contact addresses included three mailboxes that reject at SMTP.
@@ -72,8 +73,35 @@ export const businessInfo = {
    * Keep this list aligned with the methods actually enabled on the merchant
    * account. Advertising a method the gateway has not approved is the kind of
    * mismatch a website audit is looking for.
+   *
+   * These are the methods Paddle's web checkout offers. GCash, Maya and QR Ph
+   * are not among them, so they are not advertised for web checkout; they
+   * stay reachable on Android through Google Play billing (see
+   * `appStoreBilling`).
    */
-  paymentMethods: ['Visa', 'Mastercard', 'GCash', 'Maya', 'QR Ph'],
+  paymentMethods: ['Visa', 'Mastercard', 'American Express', 'PayPal', 'Apple Pay', 'Google Pay'],
+  /**
+   * Who sells web subscriptions. Paddle is the Merchant of Record: it is the
+   * legal seller of the order, collects and remits tax, and handles order
+   * inquiries and refunds for web purchases. Paddle's account review expects
+   * the site's terms to say so in these words, so /terms, /refund-policy,
+   * /pricing and the footer all read this one constant.
+   */
+  merchantOfRecord: {
+    name: 'Paddle.com',
+    url: 'https://www.paddle.com',
+    buyerSupportUrl: 'https://paddle.net',
+  },
+  /**
+   * In-app purchases in the iOS and Android apps are sold by Apple and Google
+   * under their own billing rules, not through Paddle. Google Play in the
+   * Philippines accepts GCash and PayMaya, which is how wallet payments remain
+   * available.
+   */
+  appStoreBilling: {
+    stores: ['the App Store', 'Google Play'],
+    googlePlayWallets: ['GCash', 'PayMaya'],
+  },
   /**
    * How the product reaches the buyer.
    *

@@ -479,10 +479,14 @@ function BillingTerms() {
           <dt className="font-medium text-warm-ink">Accepted payment methods</dt>
           <dd className="mt-1">
             {/* Text, not logos — our CSP blocks images from a card-network CDN. */}
-            We accept {businessInfo.paymentMethods.slice(0, -1).join(', ')} and{' '}
-            {businessInfo.paymentMethods[businessInfo.paymentMethods.length - 1]}. Card details
-            are entered on our payment provider&apos;s hosted checkout and are never stored on
-            our servers.
+            On the web we accept {businessInfo.paymentMethods.slice(0, -1).join(', ')} and{' '}
+            {businessInfo.paymentMethods[businessInfo.paymentMethods.length - 1]}. Our order
+            process is conducted by our online reseller{' '}
+            {businessInfo.merchantOfRecord.name}, the Merchant of Record for web orders; payment
+            details are entered on its hosted checkout and are never stored on our servers. In
+            the mobile apps, subscriptions are purchased through{' '}
+            {businessInfo.appStoreBilling.stores.join(' or ')}, where Google Play also accepts{' '}
+            {businessInfo.appStoreBilling.googlePlayWallets.join(' and ')}.
           </dd>
         </div>
 

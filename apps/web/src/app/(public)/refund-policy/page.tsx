@@ -12,11 +12,18 @@ export default function RefundPolicyPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Refund Policy</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: August 5, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 13, 2026</p>
       <p className="mt-4 text-sm text-gray-600">
         This policy applies to subscriptions to {businessInfo.tradeName}, operated by{' '}
         <strong>{businessInfo.legalName}</strong>. It forms part of our{' '}
         <Link href="/terms">Terms of Service</Link>.
+      </p>
+      <p className="mt-2 text-sm text-gray-600">
+        Web orders are sold by our online reseller{' '}
+        <a href={businessInfo.merchantOfRecord.url}>{businessInfo.merchantOfRecord.name}</a>, the
+        Merchant of Record, which issues approved refunds for web purchases. Purchases made inside
+        the iOS or Android app are refunded by {businessInfo.appStoreBilling.stores.join(' or ')}{' '}
+        under that store&apos;s refund rules.
       </p>
 
       <div className="prose prose-gray mt-10 max-w-none text-sm leading-relaxed text-gray-700">
@@ -116,6 +123,15 @@ export default function RefundPolicyPage() {
             hours
             listed on the <Link href="/contact">Contact page</Link>, but please follow up by email
             so there is a written record of the request.
+          </p>
+          <p>
+            For a web purchase you may instead contact {businessInfo.merchantOfRecord.name}{' '}
+            directly at{' '}
+            <a href={businessInfo.merchantOfRecord.buyerSupportUrl}>
+              {businessInfo.merchantOfRecord.buyerSupportUrl.replace('https://', '')}
+            </a>
+            , using the order details in your receipt email. For an in-app purchase, request the
+            refund from the App Store or Google Play, which decide refunds on purchases they sold.
           </p>
         </Section>
 
