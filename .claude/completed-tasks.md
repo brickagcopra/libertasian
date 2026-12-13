@@ -1,5 +1,11 @@
 # Completed Tasks
 
+## 2026-12-13 — Payment processor alternatives + Paddle site prep (PR #579, merged 4021dcb5, deployed 2026-12-13 14:19Z)
+- [x] Researched alternatives to PayMongo/Maya/Xendit (unresponsive). Ruled out: Dragonpay (absorbed by Xendit 2026-07), Lemon Squeezy (shutting down 2027-03-31), Airwallex (GCash only for HK/AU/SG/UK/EU entities), Stripe (no PH entities). Chosen: Paddle (MoR; cards/PayPal/Apple Pay/Google Pay; NO GCash/Maya). PayPal Business = fallback (no GCash either). HitPay = later option for GCash prepaid passes.
+- [x] Google Play PH accepts GCash, PayMaya, ShopeePay, cards, PayPal, carrier billing (support.google.com/googleplay/answer/2651410, PH version). Prod `STORE_PURCHASE_AVAILABLE_ANDROID=true` and `_IOS=true` (in .env and running api). store_purchases has 0 rows; store_webhook_events = sandbox only (play 18, latest 11-22; app_store 16, latest 09-15).
+- [x] Paddle vendor account exists (display name "Libertasian LLC" by mistake; legal entity is LIBERTASIAN INC.). 0/3 onboarding tasks done.
+- [x] PR #579: `businessInfo.merchantOfRecord` (Paddle.com) + `appStoreBilling`; /terms, /refund-policy, /pricing, footer name Paddle.com as online reseller / Merchant of Record; web payment methods now Visa, Mastercard, Amex, PayPal, Apple Pay, Google Pay (GCash/Maya/QR Ph removed for web; GCash/PayMaya noted via Google Play). Web-only deploy; smoke: 6 public pages 200 with MoR text, bad login 401. CI 21/21.
+
 ## 2026-12-13 — Word/PDF download of generated drafts (PR #577, merged a71ba07a, deployed 2026-12-13 04:00Z)
 - [x] `POST /exports {contentType:'pleading'}` → DOCX (primary, editable) or PDF. Access: owner within org only (same rule as PleadingsService.findById); refuses drafts not yet completed.
 - [x] Layout model `apps/api/src/modules/exports/draft-document.ts` (pure, unit-tested) + renderers `draft-renderers.ts`. Format = Efficient Use of Paper Rule A.M. No. 11-9-4-SC (verified: 8.5"x13" paper — NOT A4 — 14-pt, margins 1.5 L / 1.2 T / 1.0 R / 1.0 B, pages numbered). DOCX font Bookman Old Style; PDF Times.
