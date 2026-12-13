@@ -11,7 +11,7 @@ export default function TermsPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Terms of Service</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: November 20, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 13, 2026</p>
 
       <div className="prose prose-gray mt-10 max-w-none text-sm leading-relaxed text-gray-700">
         <Section title="1. Acceptance of Terms">
@@ -102,6 +102,20 @@ export default function TermsPage() {
             <li>
               <strong>Billing:</strong> Paid subscriptions are billed in advance on a monthly or
               annual basis. Prices are in Philippine Pesos (PHP).
+            </li>
+            <li>
+              <strong>Who sells web subscriptions:</strong> Our order process is conducted by our
+              online reseller{' '}
+              <a href={businessInfo.merchantOfRecord.url}>{businessInfo.merchantOfRecord.name}</a>.{' '}
+              {businessInfo.merchantOfRecord.name} is the Merchant of Record for all our web
+              orders: it processes the payment, issues the receipt, collects any applicable tax,
+              and provides customer service for order inquiries and returns, alongside our own
+              support at <a href={`mailto:${businessInfo.email}`}>{businessInfo.email}</a>.
+            </li>
+            <li>
+              <strong>In-app purchases:</strong> Subscriptions bought inside the iOS or Android
+              app are sold through {businessInfo.appStoreBilling.stores.join(' or ')} and are
+              billed, renewed, cancelled and refunded under that store&apos;s terms.
             </li>
             <li>
               <strong>Cancellation:</strong> You may cancel your subscription at any time.

@@ -129,6 +129,11 @@ export async function PublicFooter() {
             {businessInfo.paymentMethods.join(' · ')}
           </p>
           <p className="mt-1.5 opacity-70">
+            Web orders are processed by our online reseller {businessInfo.merchantOfRecord.name},
+            the Merchant of Record. In-app purchases are made through{' '}
+            {businessInfo.appStoreBilling.stores.join(' or ')}.
+          </p>
+          <p className="mt-1.5 opacity-70">
             Digital subscription — access is granted{' '}
             {businessInfo.fulfillment.accessGrantedAt}. Nothing is shipped. All amounts in
             Philippine Pesos (PHP).
