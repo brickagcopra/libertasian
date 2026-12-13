@@ -1,11 +1,11 @@
 # Pending Tasks
 
 ## Billing: app stores only (decided 2026-12-13, PR #585)
+- [ ] When a store price changes in App Store Connect / Play Console, update `businessInfo.billing.storePrices` (homepage-content.ts) — /pricing shows those figures (PR #587). The `plans`/`plan_prices` rows (Pro ₱999, Edu ₱299) are no longer what customers see for Edu/Pro.
 - Paddle DECLINED (2026-12-13): "professional advice or services subject to professional or regulatory oversight". PH gateways never activated. Decision: no web checkout; Edu/Pro sold only as IAP (App Store / Google Play via RevenueCat); Team/Enterprise by email + direct invoice. WEB_CHECKOUT_ENABLED stays false.
 - [ ] USER: confirm App Store Connect + Play Console prices for com.libertasian.{edu,pro}.{monthly,annual} match /pricing (299/999 monthly, 2,990/9,990 annual).
 - [ ] USER: close/abandon the Paddle account (display name "Libertasian LLC") so it is not left half-onboarded.
 - [ ] Team/Enterprise invoicing: no process yet (who issues the BIR invoice, how payment is received, how the plan is granted — admin grant on the org?).
-- [ ] Pricing page coupon box ("Applied at checkout") no longer applies to store purchases — hide it or move promos to store offer codes.
 - [ ] Optional: check that GCash shows on the Google Play payment sheet for our subscriptions (real device, back out before paying).
 
 ## Drafting skills across 15 PH practice areas (PR #574, deployed 2026-12-13)

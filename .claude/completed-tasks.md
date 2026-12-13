@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-13 — /pricing shows the store prices; coupon box removed (PR #587)
+- [x] Edu/Pro cards list App Store and Google Play prices from `businessInfo.billing.storePrices`: App Store Pro ₱1,990/₱19,990, Edu ₱499/₱4,990; Google Play Pro ₱2,000/₱20,000, Edu ₱500/₱5,000 (Play rounds to ₱50 after 12% VAT). Previously showed plans-table ₱999/₱299.
+- [x] Coupon box, promotions banner and card promo badges removed (no web checkout to redeem). Annual toggle label "(about 2 months free)".
+- [x] PR #588: Edu/Pro cards no longer show the plans-table "7-day/14-day free trial" — the stores have no trials or intro offers. Team keeps its trial line.
+
 ## 2026-12-13 — Store-only billing copy (PR #585, merged b17b2a09, deployed 17:07Z)
 - [x] Paddle declined the account (legal/professional-advice category). Did NOT hide features to pass review; switched to App Store + Google Play only.
 - [x] `businessInfo.billing` replaces paymentMethods/merchantOfRecord/appStoreBilling. /pricing (how to subscribe, store cancellation, taxes collected by Apple/Google, Team/Enterprise CTA = "Contact Sales" mailto), /terms §5, /refund-policy (Apple decides App Store refunds; we refund Play + invoiced under the 7-day rules), footer, billing settings message. All Paddle wording removed.

@@ -720,6 +720,28 @@ describe('store prices — the web shows what the apps charge', () => {
     expect(screen.queryByText(/₱999/)).not.toBeInTheDocument();
   });
 
+  it('does not promise a free trial on a store plan (the stores offer none)', () => {
+    const plans = [
+      mockPlan({ id: 'p2', code: 'pro', name: 'Pro', trialEnabled: true, trialDurationDays: 14 }),
+      mockPlan({ id: 'p4', code: 'team', name: 'Team', trialEnabled: true, trialDurationDays: 14 }),
+    ];
+    vi.mocked(usePlans).mockReturnValue({
+      data: plans,
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+    } as ReturnType<typeof usePlans>);
+    const Wrapper = createWrapper();
+    render(
+      <Wrapper>
+        <PricingPageClient initialPlans={plans} dynamicEnabled={true} fetchError={false} />
+      </Wrapper>,
+    );
+
+    // Only Team keeps its trial line.
+    expect(screen.getAllByText('14-day free trial')).toHaveLength(1);
+  });
+
   it('has no coupon box, since nothing on the web can redeem one', () => {
     const Wrapper = createWrapper();
     render(
