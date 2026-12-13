@@ -5,7 +5,7 @@ import {
   getHomepageContent,
 } from '@/features/homepage/server/homepage-content';
 
-import { APP_STORE_URL, AppStoreQr, PLAY_STORE_URL } from './app-store-qr';
+import { APP_STORE_URL, AppStoreQr, PLAY_STORE_URL, PlayStoreQr } from './app-store-qr';
 
 export async function PublicFooter() {
   const content = await getHomepageContent();
@@ -86,7 +86,8 @@ export async function PublicFooter() {
             </address>
 
             {/*
-              Scan-to-install for the iOS listing that went live 2026-08-28. The
+              Scan-to-install for the iOS (live 2026-08-28) and Android (live
+              2026-11-22) listings. Each
               panel is white with its own padding because the code carries a
               quiet zone that the dark footer would otherwise swallow; see
               app-store-qr.tsx for why it is not recolored to the footer theme.
@@ -98,26 +99,41 @@ export async function PublicFooter() {
               >
                 Get the app
               </p>
-              <a
-                href={APP_STORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Get the LIBERTASIAN iOS app on the App Store"
-                title="Get the LIBERTASIAN iOS app on the App Store"
-                className="inline-block rounded-xl bg-white p-2.5 transition-opacity hover:opacity-90"
-              >
-                <AppStoreQr />
-              </a>
-              <a
-                href={PLAY_STORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Get the LIBERTASIAN Android app on Google Play"
-                className="mt-2 block text-xs underline underline-offset-2 opacity-70 transition-opacity hover:opacity-100"
-                style={{ color: 'var(--warm-cream)' }}
-              >
-                Android: get it on Google Play
-              </a>
+              <div className="flex flex-wrap gap-4">
+                {[
+                  {
+                    href: APP_STORE_URL,
+                    label: 'Get the LIBERTASIAN iOS app on the App Store',
+                    caption: 'App Store',
+                    qr: <AppStoreQr />,
+                  },
+                  {
+                    href: PLAY_STORE_URL,
+                    label: 'Get the LIBERTASIAN Android app on Google Play',
+                    caption: 'Google Play',
+                    qr: <PlayStoreQr />,
+                  },
+                ].map((store) => (
+                  <div key={store.href} className="flex flex-col items-center">
+                    <a
+                      href={store.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={store.label}
+                      title={store.label}
+                      className="inline-block rounded-xl bg-white p-2.5 transition-opacity hover:opacity-90"
+                    >
+                      {store.qr}
+                    </a>
+                    <span
+                      className="mt-1.5 text-[11px] opacity-70"
+                      style={{ color: 'var(--warm-cream)' }}
+                    >
+                      {store.caption}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
