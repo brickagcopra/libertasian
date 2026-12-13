@@ -5,6 +5,7 @@
 - [x] Google Play PH accepts GCash, PayMaya, ShopeePay, cards, PayPal, carrier billing (support.google.com/googleplay/answer/2651410, PH version). Prod `STORE_PURCHASE_AVAILABLE_ANDROID=true` and `_IOS=true` (in .env and running api). store_purchases has 0 rows; store_webhook_events = sandbox only (play 18, latest 11-22; app_store 16, latest 09-15).
 - [x] Paddle vendor account exists (display name "Libertasian LLC" by mistake; legal entity is LIBERTASIAN INC.). 0/3 onboarding tasks done.
 - [x] PR #579: `businessInfo.merchantOfRecord` (Paddle.com) + `appStoreBilling`; /terms, /refund-policy, /pricing, footer name Paddle.com as online reseller / Merchant of Record; web payment methods now Visa, Mastercard, Amex, PayPal, Apple Pay, Google Pay (GCash/Maya/QR Ph removed for web; GCash/PayMaya noted via Google Play). Web-only deploy; smoke: 6 public pages 200 with MoR text, bad login 401. CI 21/21.
+- [x] PR #581 (merged 18d275e8, deployed 14:44Z): footer links the Google Play listing (Product column "Android App" + link under the App Store QR). Smoke: /, /pricing, /terms 200 with the Play link; bad login 401. CI 21/21.
 
 ## 2026-12-13 — Word/PDF download of generated drafts (PR #577, merged a71ba07a, deployed 2026-12-13 04:00Z)
 - [x] `POST /exports {contentType:'pleading'}` → DOCX (primary, editable) or PDF. Access: owner within org only (same rule as PleadingsService.findById); refuses drafts not yet completed.
