@@ -417,10 +417,11 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
       // and a payment-gateway KYC reviewer flagged the site for advertising
       // apps you could not download. iOS went live 2026-08-28 and is back below.
       //
-      // "Android App" stays out until its Play listing stops returning 404.
-      // Re-add it only against a real, verified listing URL — not a /#features
+      // Android went live on Google Play 2026-11-22 and is back as well. Both
+      // links point at real, verified listing URLs — never a /#features
       // placeholder, which is what caused the flag.
       { label: 'iOS App', href: 'https://apps.apple.com/app/libertasian/id6788971669' },
+      { label: 'Android App', href: 'https://play.google.com/store/apps/details?id=com.libertasian.app' },
     ],
     legalLinks: [
       { label: 'Terms of Service', href: '/terms' },
