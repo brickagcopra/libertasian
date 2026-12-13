@@ -1,5 +1,12 @@
 # Pending Tasks
 
+## Paddle (web payments) — started 2026-12-13
+- [ ] USER: submit Paddle verification (Get started → Verify your account) with legal name LIBERTASIAN INC.; personal details are the user's to enter. Ask Paddle support to rename the account display name "Libertasian LLC" → LIBERTASIAN INC.
+- [ ] Confirm Paddle can charge in PHP (site says prices are charged in PHP) and that cards/PayPal/Apple Pay/Google Pay are enabled in checkout settings.
+- [ ] After approval: Paddle catalog mirroring plan-seed prices (edu 299/2,990; pro 999/9,990; team 2,499/24,990 per seat min 10; enterprise 4,999/49,990; trials 7/14/14/0) — check the /pricing annual toggle first; build a `paddle` PaymentProvider (add to PAYMENT_PROVIDER Joi enum) + webhook in sandbox, then live; then WEB_CHECKOUT_ENABLED=true.
+- [ ] Optional: verify GCash shows on the Google Play payment sheet for our subscriptions (real device, back out before paying).
+- [ ] Footer still says the Android app is not advertised because "Play still 404s" (business-info.test.ts) — Play listing is live since 2026-11-22; consider adding the Android link.
+
 ## Drafting skills across 15 PH practice areas (PR #574, deployed 2026-12-13)
 - [ ] Signed in as an entitled account on prod: open web /workspace/pleadings, check the Skill Library counts, then generate one draft per new category (contract, affidavit, letter, opinion, corporate_document, regulatory_filing, policy) and read the output + citations.
 - [ ] Mobile half (Skill Library screen, area/search chips, guidance panel) ships with the NEXT store build.
