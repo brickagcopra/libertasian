@@ -5,6 +5,7 @@ import React from 'react';
 
 import {
   buildPlanCtaHref,
+  getStorePrices,
   PricingPageClient,
   STATIC_COMPARISON_FEATURES,
 } from './pricing-page-client';
@@ -409,19 +410,6 @@ describe('PricingPageClient — CTA routing by auth state', () => {
     );
   });
 
-  it('signed out: coupon code is carried into the register link', () => {
-    renderDynamic();
-
-    fireEvent.change(screen.getByPlaceholderText('Have a coupon code?'), {
-      target: { value: 'SAVE20' },
-    });
-
-    expect(screen.getByRole('link', { name: 'Start Now' })).toHaveAttribute(
-      'href',
-      '/register?plan=pro&coupon=SAVE20',
-    );
-  });
-
   it('signed in on free: paid CTA deep-links to billing checkout with the plan preselected', () => {
     authState.isAuthenticated = true;
     subscriptionState.data = { planCode: 'free' };
@@ -459,21 +447,6 @@ describe('PricingPageClient — CTA routing by auth state', () => {
     expect(screen.getByRole('link', { name: 'Get Started Free' })).toHaveAttribute(
       'href',
       '/settings/billing',
-    );
-  });
-
-  it('signed in with coupon: billing deep link carries plan and coupon', () => {
-    authState.isAuthenticated = true;
-    subscriptionState.data = { planCode: 'free' };
-    renderDynamic();
-
-    fireEvent.change(screen.getByPlaceholderText('Have a coupon code?'), {
-      target: { value: 'BAR2026' },
-    });
-
-    expect(screen.getByRole('link', { name: 'Start Now' })).toHaveAttribute(
-      'href',
-      '/settings/billing?plan=pro&coupon=BAR2026',
     );
   });
 
@@ -701,14 +674,60 @@ describe('buildPlanCtaHref — plans with no in-app product', () => {
   // checkout.
   it.each(['team', 'enterprise'])('%s goes to a sales email', (code) => {
     for (const isAuthenticated of [false, true]) {
-      const href = buildPlanCtaHref(code, false, '', { isAuthenticated, currentPlanCode: null });
+      const href = buildPlanCtaHref(code, false, { isAuthenticated, currentPlanCode: null });
       expect(href.startsWith('mailto:support@libertasian.com?subject=')).toBe(true);
     }
   });
 
   it('keeps edu and pro on the account flow', () => {
     expect(
-      buildPlanCtaHref('edu', false, '', { isAuthenticated: false, currentPlanCode: null }),
+      buildPlanCtaHref('edu', false, { isAuthenticated: false, currentPlanCode: null }),
     ).toBe('/register?plan=edu');
+  });
+});
+
+describe('store prices — the web shows what the apps charge', () => {
+  it('returns the App Store and Google Play prices for the store plans', () => {
+    expect(getStorePrices('pro', 'monthly')).toEqual({ appStore: 1990, googlePlay: 2000 });
+    expect(getStorePrices('pro', 'annual')).toEqual({ appStore: 19990, googlePlay: 20000 });
+    expect(getStorePrices('edu', 'monthly')).toEqual({ appStore: 499, googlePlay: 500 });
+    expect(getStorePrices('edu', 'annual')).toEqual({ appStore: 4990, googlePlay: 5000 });
+  });
+
+  it('has no store price for plans the stores do not sell', () => {
+    for (const code of ['free', 'team', 'enterprise', 'toString']) {
+      expect(getStorePrices(code, 'monthly')).toBeNull();
+    }
+  });
+
+  it('renders the store prices on the pro card instead of the plans-table price', () => {
+    const plans = [mockPlan({ id: 'p2', code: 'pro', name: 'Pro', displayName: 'Pro' })];
+    vi.mocked(usePlans).mockReturnValue({
+      data: plans,
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+    } as ReturnType<typeof usePlans>);
+    const Wrapper = createWrapper();
+    render(
+      <Wrapper>
+        <PricingPageClient initialPlans={plans} dynamicEnabled={true} fetchError={false} />
+      </Wrapper>,
+    );
+
+    expect(screen.getByText('₱1,990')).toBeInTheDocument();
+    expect(screen.getByText('₱2,000')).toBeInTheDocument();
+    expect(screen.queryByText(/₱999/)).not.toBeInTheDocument();
+  });
+
+  it('has no coupon box, since nothing on the web can redeem one', () => {
+    const Wrapper = createWrapper();
+    render(
+      <Wrapper>
+        <PricingPageClient dynamicEnabled={false} fetchError={false} />
+      </Wrapper>,
+    );
+    expect(screen.queryByPlaceholderText(/coupon/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/applied at checkout/i)).not.toBeInTheDocument();
   });
 });

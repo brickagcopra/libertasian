@@ -2,23 +2,20 @@
 
 import { Fragment, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { TagIcon, ClockIcon } from 'lucide-react';
 
 import { businessInfo } from '@/features/homepage/server/homepage-content';
-import { usePlans, useActivePromotions } from '@/features/billing/hooks/use-plans';
+import { usePlans } from '@/features/billing/hooks/use-plans';
 import { useSubscription } from '@/features/billing/hooks/use-subscription';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   PLANS,
   getPlanPrice,
   formatPHP,
-  getPromotionDiscountLabel,
   planDetailToPlanInfo,
 } from '@/features/billing/types';
 import type {
   PlanDetail,
   PlanInfo,
-  ActivePromotionForPricing,
   PlanEntitlementDetail,
 } from '@/features/billing/types';
 
@@ -104,7 +101,7 @@ export interface PlanCtaContext {
 
 /**
  * Resolve where a plan card CTA should point:
- * - Signed out → `/register`, carrying `plan`/`coupon` so the checkout intent
+ * - Signed out → `/register`, carrying `plan` so the intent
  *   survives signup. (NOT `/auth/callback` — that route discards these params
  *   and bounces authenticated users to /search.)
  * - Signed in → `/settings/billing`, which owns the real checkout flow; the
@@ -121,7 +118,6 @@ const INVOICED_PLAN_CODES = new Set(['team', 'enterprise']);
 export function buildPlanCtaHref(
   planCode: string,
   isFree: boolean,
-  couponCode: string,
   ctx: PlanCtaContext,
 ): string {
   if (INVOICED_PLAN_CODES.has(planCode)) {
@@ -130,8 +126,6 @@ export function buildPlanCtaHref(
   }
   const params = new URLSearchParams();
   if (!isFree) params.set('plan', planCode);
-  const coupon = couponCode.trim();
-  if (coupon) params.set('coupon', coupon);
   const base = ctx.isAuthenticated ? '/settings/billing' : '/register';
   const qs = params.toString();
   return qs ? `${base}?${qs}` : base;
@@ -140,14 +134,12 @@ export function buildPlanCtaHref(
 function PlanCardCta({
   planCode,
   isFree,
-  couponCode,
   ctx,
   label,
   className,
 }: {
   planCode: string;
   isFree: boolean;
-  couponCode: string;
   ctx: PlanCtaContext;
   label: string;
   className: string;
@@ -167,7 +159,7 @@ function PlanCardCta({
   }
 
   return (
-    <Link href={buildPlanCtaHref(planCode, isFree, couponCode, ctx)} className={className}>
+    <Link href={buildPlanCtaHref(planCode, isFree, ctx)} className={className}>
       {label}
     </Link>
   );
@@ -181,12 +173,10 @@ export function PricingPageClient({
   fetchError,
 }: PricingPageClientProps) {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
-  const [couponCode, setCouponCode] = useState('');
 
   const { data: apiPlans, isLoading: plansLoading } = usePlans(
     dynamicEnabled ? initialPlans : undefined,
   );
-  const { data: promotions } = useActivePromotions();
 
   // Auth-aware CTAs: signed-in users go to the real checkout in billing
   // settings, signed-out users go through /register with plan intent attached.
@@ -210,17 +200,12 @@ export function PricingPageClient({
     return { plans: null, isFromApi: false };
   }, [apiPlans]);
 
-  const activePromotions = promotions ?? [];
-
   // Kill switch: force static fallback
   if (!dynamicEnabled) {
     return (
       <PricingShell
         billingPeriod={billingPeriod}
         setBillingPeriod={setBillingPeriod}
-        promotions={promotions ?? []}
-        couponCode={couponCode}
-        setCouponCode={setCouponCode}
       >
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {PLANS.map((plan) => (
@@ -228,12 +213,10 @@ export function PricingPageClient({
               key={plan.code}
               plan={plan}
               billingPeriod={billingPeriod}
-              couponCode={couponCode}
               ctaContext={ctaContext}
             />
           ))}
         </div>
-        <CouponCodeInput couponCode={couponCode} onChange={setCouponCode} />
         <StaticFeatureComparison />
       </PricingShell>
     );
@@ -246,9 +229,6 @@ export function PricingPageClient({
       <PricingShell
         billingPeriod={billingPeriod}
         setBillingPeriod={setBillingPeriod}
-        promotions={activePromotions}
-        couponCode={couponCode}
-        setCouponCode={setCouponCode}
       >
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {PLANS.map((plan) => (
@@ -256,12 +236,10 @@ export function PricingPageClient({
               key={plan.code}
               plan={plan}
               billingPeriod={billingPeriod}
-              couponCode={couponCode}
               ctaContext={ctaContext}
             />
           ))}
         </div>
-        <CouponCodeInput couponCode={couponCode} onChange={setCouponCode} />
         <StaticFeatureComparison />
       </PricingShell>
     );
@@ -273,9 +251,6 @@ export function PricingPageClient({
       <PricingShell
         billingPeriod={billingPeriod}
         setBillingPeriod={setBillingPeriod}
-        promotions={activePromotions}
-        couponCode={couponCode}
-        setCouponCode={setCouponCode}
       >
         <div className="mt-12 flex justify-center">
           <div
@@ -308,9 +283,6 @@ export function PricingPageClient({
     <PricingShell
       billingPeriod={billingPeriod}
       setBillingPeriod={setBillingPeriod}
-      promotions={activePromotions}
-      couponCode={couponCode}
-      setCouponCode={setCouponCode}
     >
       {/* Plan Cards */}
       {plansLoading ? (
@@ -322,8 +294,6 @@ export function PricingPageClient({
               key={plan.id}
               plan={plan}
               billingPeriod={billingPeriod}
-              promotions={activePromotions}
-              couponCode={couponCode}
               ctaContext={ctaContext}
             />
           ))}
@@ -335,15 +305,12 @@ export function PricingPageClient({
               key={plan.code}
               plan={plan}
               billingPeriod={billingPeriod}
-              couponCode={couponCode}
               ctaContext={ctaContext}
             />
           ))}
         </div>
       )}
 
-      {/* Coupon Code Input */}
-      <CouponCodeInput couponCode={couponCode} onChange={setCouponCode} />
 
       {/* Feature Comparison */}
       {isFromApi && plans ? (
@@ -360,16 +327,10 @@ export function PricingPageClient({
 function PricingShell({
   billingPeriod,
   setBillingPeriod,
-  promotions,
-  couponCode,
-  setCouponCode,
   children,
 }: {
   billingPeriod: 'monthly' | 'annual';
   setBillingPeriod: (p: 'monthly' | 'annual') => void;
-  promotions: ActivePromotionForPricing[];
-  couponCode: string;
-  setCouponCode: (v: string) => void;
   children: React.ReactNode;
 }) {
   return (
@@ -384,11 +345,6 @@ function PricingShell({
           at your fingertips.
         </p>
       </div>
-
-      {/* Active Promotions Banner */}
-      {promotions.length > 0 && (
-        <PromotionBanner promotions={promotions} billingPeriod={billingPeriod} />
-      )}
 
       {/* Billing Toggle — sticky so it stays in view while scrolling the
           comparison table further down the page. */}
@@ -415,7 +371,7 @@ function PricingShell({
           }`}
         >
           Annual
-          <span className="ml-1.5 text-xs text-warm-accent-deep">(Save ~17%)</span>
+          <span className="ml-1.5 text-xs text-warm-accent-deep">(about 2 months free)</span>
         </button>
       </div>
 
@@ -565,46 +521,58 @@ function BillingTerms() {
   );
 }
 
-// ─── Promotion Banner ─────────────────────────────────────
+// ─── Store prices (Edu / Pro) ─────────────────────────────
 
-function PromotionBanner({
-  promotions,
+type StorePriceCode = keyof typeof businessInfo.billing.storePrices;
+
+function isStorePriceCode(code: string): code is StorePriceCode {
+  return Object.prototype.hasOwnProperty.call(businessInfo.billing.storePrices, code);
+}
+
+/**
+ * The App Store and Google Play prices for a store-sold plan, or `null` for a
+ * plan the stores do not sell. These replace the `plans` table price on the
+ * card: the store price is the one the customer pays, and it is the same
+ * figure the mobile app shows.
+ */
+export function getStorePrices(
+  planCode: string,
+  billingPeriod: 'monthly' | 'annual',
+): { appStore: number; googlePlay: number } | null {
+  return isStorePriceCode(planCode)
+    ? businessInfo.billing.storePrices[planCode][billingPeriod]
+    : null;
+}
+
+function StorePriceList({
+  prices,
   billingPeriod,
 }: {
-  promotions: ActivePromotionForPricing[];
+  prices: { appStore: number; googlePlay: number };
   billingPeriod: 'monthly' | 'annual';
 }) {
+  const unit = billingPeriod === 'monthly' ? '/mo' : '/yr';
+  const rows = [
+    { store: 'App Store', amount: prices.appStore },
+    { store: 'Google Play', amount: prices.googlePlay },
+  ];
   return (
-    <div className="mt-8 space-y-2">
-      {promotions.map((promo) => {
-        const discountLabel = getPromotionDiscountLabel(promo, billingPeriod);
-        if (!discountLabel) return null;
-
-        return (
-          <div
-            key={promo.id}
-            className="flex items-center justify-center gap-3 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 px-4 py-3 border border-green-200"
-          >
-            <TagIcon className="h-4 w-4 text-green-600" />
-            <span className="text-sm font-medium text-green-800">
-              {promo.name}: <span className="font-bold">{discountLabel}</span>
+    <dl className="mt-4 space-y-1">
+      {rows.map((row) => (
+        <div key={row.store} className="flex items-baseline justify-between gap-2">
+          <dt className="text-xs text-gray-500">{row.store}</dt>
+          <dd className="text-warm-ink">
+            <span
+              className="font-medium"
+              style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(22px, 3vw, 28px)', lineHeight: 1.1 }}
+            >
+              ₱{row.amount.toLocaleString('en-PH')}
             </span>
-            {promo.description && (
-              <span className="text-xs text-green-600">&mdash; {promo.description}</span>
-            )}
-            {promo.endsAt && (
-              <span className="flex items-center gap-1 text-xs text-green-500">
-                <ClockIcon className="h-3 w-3" />
-                Ends {new Date(promo.endsAt).toLocaleDateString('en-PH', {
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
+            <span className="ml-0.5 text-sm text-gray-500">{unit}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -642,26 +610,17 @@ function getHighlightClasses(color: string | null | undefined): {
 function DynamicPlanCard({
   plan,
   billingPeriod,
-  promotions,
-  couponCode,
   ctaContext,
 }: {
   plan: PlanDetail;
   billingPeriod: 'monthly' | 'annual';
-  promotions: ActivePromotionForPricing[];
-  couponCode: string;
   ctaContext: PlanCtaContext;
 }) {
   const priceCentavos = getPlanPrice(plan, billingPeriod);
+  const storePrices = getStorePrices(plan.code, billingPeriod);
   const isFree = plan.code === 'free';
   const isHighlight = plan.isFeatured;
   const highlightClasses = getHighlightClasses(plan.highlightColor);
-
-  // Find applicable promotion discount label
-  const firstPromo = promotions[0];
-  const promoLabel = firstPromo
-    ? getPromotionDiscountLabel(firstPromo, billingPeriod)
-    : null;
 
   // Build feature list from entitlements. Drop entitlements that the
   // comparison table renders as "not included" so the card and table agree:
@@ -697,12 +656,6 @@ function DynamicPlanCard({
         </span>
       )}
 
-      {promoLabel && !isFree && (
-        <span className="absolute -top-3 right-3 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-          {promoLabel}
-        </span>
-      )}
-
       <h3 className="text-lg font-semibold text-gray-900">
         {plan.displayName || plan.name}
       </h3>
@@ -711,28 +664,32 @@ function DynamicPlanCard({
         <p className="mt-1 text-xs text-gray-500">{plan.description}</p>
       )}
 
-      <div className="mt-4">
-        <span
-          className="font-medium text-warm-ink"
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(28px, 4vw, 40px)',
-            lineHeight: 1.1,
-          }}
-        >
-          {formatPHP(priceCentavos)}
-        </span>
-        {priceCentavos > 0 && (
-          <span className="ml-1 text-sm text-gray-500">
-            /{billingPeriod === 'monthly' ? 'mo' : 'yr'}
+      {storePrices ? (
+        <StorePriceList prices={storePrices} billingPeriod={billingPeriod} />
+      ) : (
+        <div className="mt-4">
+          <span
+            className="font-medium text-warm-ink"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(28px, 4vw, 40px)',
+              lineHeight: 1.1,
+            }}
+          >
+            {formatPHP(priceCentavos)}
           </span>
-        )}
-        {plan.code === 'team' && plan.defaultSeats > 1 && (
-          <span className="mt-1 block text-xs text-gray-400">
-            per seat, min {plan.defaultSeats}
-          </span>
-        )}
-      </div>
+          {priceCentavos > 0 && (
+            <span className="ml-1 text-sm text-gray-500">
+              /{billingPeriod === 'monthly' ? 'mo' : 'yr'}
+            </span>
+          )}
+          {plan.code === 'team' && plan.defaultSeats > 1 && (
+            <span className="mt-1 block text-xs text-gray-400">
+              per seat, min {plan.defaultSeats}
+            </span>
+          )}
+        </div>
+      )}
 
       {plan.trialEnabled && plan.trialDurationDays > 0 && (
         <p className="mt-1 text-xs font-medium text-blue-600">
@@ -762,7 +719,6 @@ function DynamicPlanCard({
       <PlanCardCta
         planCode={plan.code}
         isFree={isFree}
-        couponCode={couponCode}
         ctx={ctaContext}
         label={ctaText}
         className={`mt-6 block w-full rounded-full px-4 py-2.5 text-center text-sm font-semibold transition ${
@@ -780,15 +736,14 @@ function DynamicPlanCard({
 function StaticPlanCard({
   plan,
   billingPeriod,
-  couponCode,
   ctaContext,
 }: {
   plan: PlanInfo;
   billingPeriod: 'monthly' | 'annual';
-  couponCode: string;
   ctaContext: PlanCtaContext;
 }) {
   const price = billingPeriod === 'monthly' ? plan.monthlyPrice : plan.annualPrice;
+  const storePrices = getStorePrices(plan.code, billingPeriod);
   const isFree = plan.code === 'free';
 
   return (
@@ -807,26 +762,30 @@ function StaticPlanCard({
 
       <h3 className="text-lg font-semibold text-gray-900">{plan.name}</h3>
 
-      <div className="mt-4">
-        <span
-          className="font-medium text-warm-ink"
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(28px, 4vw, 40px)',
-            lineHeight: 1.1,
-          }}
-        >
-          {price === 0 ? 'Free' : `₱${price.toLocaleString()}`}
-        </span>
-        {price > 0 && (
-          <span className="ml-1 text-sm text-gray-500">
-            /{billingPeriod === 'monthly' ? 'mo' : 'yr'}
+      {storePrices ? (
+        <StorePriceList prices={storePrices} billingPeriod={billingPeriod} />
+      ) : (
+        <div className="mt-4">
+          <span
+            className="font-medium text-warm-ink"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(28px, 4vw, 40px)',
+              lineHeight: 1.1,
+            }}
+          >
+            {price === 0 ? 'Free' : `₱${price.toLocaleString()}`}
           </span>
-        )}
-        {plan.code === 'team' && (
-          <span className="mt-1 block text-xs text-gray-400">per seat, min 3</span>
-        )}
-      </div>
+          {price > 0 && (
+            <span className="ml-1 text-sm text-gray-500">
+              /{billingPeriod === 'monthly' ? 'mo' : 'yr'}
+            </span>
+          )}
+          {plan.code === 'team' && (
+            <span className="mt-1 block text-xs text-gray-400">per seat, min 3</span>
+          )}
+        </div>
+      )}
 
       <ul className="mt-6 flex-1 space-y-2.5">
         {plan.features.map((feature) => (
@@ -850,7 +809,6 @@ function StaticPlanCard({
       <PlanCardCta
         planCode={plan.code}
         isFree={isFree}
-        couponCode={couponCode}
         ctx={ctaContext}
         label={
           isFree ? 'Get Started Free' : INVOICED_PLAN_CODES.has(plan.code) ? 'Contact Sales' : 'Start Now'
@@ -861,41 +819,6 @@ function StaticPlanCard({
             : 'bg-warm-ink text-warm-cream hover:bg-warm-ink-soft'
         }`}
       />
-    </div>
-  );
-}
-
-// ─── Coupon Code Input ────────────────────────────────────
-
-function CouponCodeInput({
-  couponCode,
-  onChange,
-}: {
-  couponCode: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="mt-8 flex items-center justify-center">
-      <div
-        className="flex items-center gap-2 bg-warm-surface px-[18px] py-[14px]"
-        style={{
-          border: '1.5px solid var(--warm-ink)',
-          borderRadius: 16,
-        }}
-      >
-        <TagIcon className="h-4 w-4 text-warm-ink-mid" />
-        <input
-          type="text"
-          value={couponCode}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Have a coupon code?"
-          className="w-48 bg-transparent text-sm text-warm-ink placeholder:text-warm-ink-faint focus:outline-none"
-          maxLength={50}
-        />
-        {couponCode && (
-          <span className="text-xs text-warm-accent-deep">Applied at checkout</span>
-        )}
-      </div>
     </div>
   );
 }
