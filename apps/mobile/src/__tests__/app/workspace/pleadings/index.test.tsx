@@ -29,7 +29,7 @@ describe('PleadingsListScreen', () => {
   it('shows empty state', () => {
     mockUsePleadings.mockReturnValue({ data: { data: [] }, isLoading: false, isFetching: false, refetch: jest.fn() });
     const { getByText } = render(<PleadingsListScreen />, { wrapper: createWrapper() });
-    expect(getByText('No pleadings yet')).toBeTruthy();
+    expect(getByText('No drafts yet')).toBeTruthy();
   });
 
   it('renders pleading cards', () => {

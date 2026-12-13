@@ -14,7 +14,7 @@ describe('PleadingsService', () => {
   let service: PleadingsService;
   let prisma: {
     pleading: { create: jest.Mock; findUnique: jest.Mock; findMany: jest.Mock; update: jest.Mock; delete: jest.Mock };
-    pleadingTemplate: { findUnique: jest.Mock; findMany: jest.Mock };
+    pleadingTemplate: { findUnique: jest.Mock; findMany: jest.Mock; groupBy: jest.Mock };
     matter: { findFirst: jest.Mock };
     forTenant: jest.Mock;
   };
@@ -68,6 +68,7 @@ describe('PleadingsService', () => {
       pleadingTemplate: {
         findUnique: jest.fn(),
         findMany: jest.fn(),
+        groupBy: jest.fn(),
       },
       matter: {
         findFirst: jest.fn(),
@@ -295,19 +296,54 @@ describe('PleadingsService', () => {
       expect(prisma.pleadingTemplate.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { isActive: true },
-          orderBy: [{ category: 'asc' }, { name: 'asc' }],
+          orderBy: [{ practiceArea: 'asc' }, { category: 'asc' }, { name: 'asc' }],
         }),
       );
     });
 
     it('should filter by category', async () => {
       prisma.pleadingTemplate.findMany.mockResolvedValue([]);
-      await service.listTemplates('criminal');
+      await service.listTemplates({ category: 'contract' });
       expect(prisma.pleadingTemplate.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { isActive: true, category: 'criminal' },
+          where: { isActive: true, category: 'contract' },
         }),
       );
+    });
+
+    it('should filter by practice area and search name/description', async () => {
+      prisma.pleadingTemplate.findMany.mockResolvedValue([]);
+      await service.listTemplates({ practiceArea: 'labor', q: 'notice' });
+      expect(prisma.pleadingTemplate.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            isActive: true,
+            practiceArea: 'labor',
+            OR: [
+              { name: { contains: 'notice', mode: 'insensitive' } },
+              { description: { contains: 'notice', mode: 'insensitive' } },
+            ],
+          },
+        }),
+      );
+    });
+  });
+
+  describe('listPracticeAreas', () => {
+    it('returns every catalog area with its active template count, zero when absent', async () => {
+      prisma.pleadingTemplate.groupBy.mockResolvedValue([
+        { practiceArea: 'labor', _count: { _all: 11 } },
+        { practiceArea: 'litigation', _count: { _all: 16 } },
+      ]);
+      const result = await service.listPracticeAreas();
+
+      expect(prisma.pleadingTemplate.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ by: ['practiceArea'], where: { isActive: true } }),
+      );
+      expect(result.areas).toHaveLength(15);
+      expect(result.areas.find((a) => a.key === 'labor')?.templateCount).toBe(11);
+      expect(result.areas.find((a) => a.key === 'tax')?.templateCount).toBe(0);
+      expect(result.groups.map((g) => g.key)).toEqual(['core', 'business', 'specialized']);
     });
   });
 

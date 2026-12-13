@@ -10,7 +10,16 @@ import { Queue } from 'bullmq';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsageQuotaService } from '../subscriptions/usage-quota.service';
-import { GeneratePleadingDto, ListPleadingsQueryDto } from './dto';
+import {
+  GeneratePleadingDto,
+  ListPleadingsQueryDto,
+  ListTemplatesQueryDto,
+} from './dto';
+import {
+  PRACTICE_AREAS,
+  PRACTICE_AREA_GROUP_LABELS,
+  type PracticeAreaGroup,
+} from './practice-areas';
 
 export interface PleadingJobData {
   pleadingId: string;
@@ -84,7 +93,9 @@ export class PleadingsService {
         status: 'pending',
       },
       include: {
-        template: { select: { id: true, name: true, slug: true, category: true } },
+        template: {
+          select: { id: true, name: true, slug: true, category: true, practiceArea: true },
+        },
         matter: { select: { id: true, title: true } },
       },
     });
@@ -143,8 +154,11 @@ export class PleadingsService {
     if (query.matterId) {
       where.matterId = query.matterId;
     }
-    if (query.category) {
-      where.template = { category: query.category };
+    if (query.category || query.practiceArea) {
+      where.template = {
+        ...(query.category && { category: query.category }),
+        ...(query.practiceArea && { practiceArea: query.practiceArea }),
+      };
     }
 
     const pleadings = await this.prisma.pleading.findMany({
@@ -153,7 +167,9 @@ export class PleadingsService {
       ...(query.cursor && { skip: 1, cursor: { id: query.cursor } }),
       orderBy: { createdAt: 'desc' },
       include: {
-        template: { select: { id: true, name: true, slug: true, category: true } },
+        template: {
+          select: { id: true, name: true, slug: true, category: true, practiceArea: true },
+        },
         matter: { select: { id: true, title: true } },
       },
     });
@@ -177,7 +193,14 @@ export class PleadingsService {
       where: { id },
       include: {
         template: {
-          select: { id: true, name: true, slug: true, category: true, court: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            category: true,
+            practiceArea: true,
+            court: true,
+          },
         },
         matter: { select: { id: true, title: true } },
       },
@@ -284,27 +307,66 @@ export class PleadingsService {
   }
 
   /**
-   * List all active pleading templates. Public for all authenticated users.
+   * List active drafting-skill templates. Global catalog (not tenant data),
+   * open to every authenticated user; generation is what is quota-gated.
    */
-  async listTemplates(category?: string) {
+  async listTemplates(query: ListTemplatesQueryDto = {}) {
     const where: Prisma.PleadingTemplateWhereInput = { isActive: true };
-    if (category) {
-      where.category = category;
+    if (query.category) {
+      where.category = query.category;
+    }
+    if (query.practiceArea) {
+      where.practiceArea = query.practiceArea;
+    }
+    if (query.q) {
+      where.OR = [
+        { name: { contains: query.q, mode: 'insensitive' } },
+        { description: { contains: query.q, mode: 'insensitive' } },
+      ];
     }
 
     return this.prisma.pleadingTemplate.findMany({
       where,
-      orderBy: [{ category: 'asc' }, { name: 'asc' }],
+      orderBy: [{ practiceArea: 'asc' }, { category: 'asc' }, { name: 'asc' }],
       select: {
         id: true,
         name: true,
         slug: true,
         category: true,
+        practiceArea: true,
         court: true,
         description: true,
         isActive: true,
       },
     });
+  }
+
+  /**
+   * Practice-area catalog with the number of active templates in each.
+   * Areas with no active template are still returned (templateCount 0) so the
+   * clients show the full taxonomy in a stable order.
+   */
+  async listPracticeAreas() {
+    const counts = await this.prisma.pleadingTemplate.groupBy({
+      by: ['practiceArea'],
+      where: { isActive: true },
+      _count: { _all: true },
+    });
+    const countByArea = new Map(
+      counts.map((c) => [c.practiceArea, c._count._all]),
+    );
+
+    const groups = (Object.keys(PRACTICE_AREA_GROUP_LABELS) as PracticeAreaGroup[]).map(
+      (key) => ({ key, label: PRACTICE_AREA_GROUP_LABELS[key] }),
+    );
+
+    return {
+      groups,
+      areas: PRACTICE_AREAS.map((area) => ({
+        ...area,
+        templateCount: countByArea.get(area.key) ?? 0,
+      })),
+    };
   }
 
   /**

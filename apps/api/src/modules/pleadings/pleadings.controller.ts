@@ -20,7 +20,11 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AuditService } from '../audit/audit.service';
 import { PleadingsService } from './pleadings.service';
-import { GeneratePleadingDto, ListPleadingsQueryDto } from './dto';
+import {
+  GeneratePleadingDto,
+  ListPleadingsQueryDto,
+  ListTemplatesQueryDto,
+} from './dto';
 
 /**
  * Pleadings controller — AI-assisted pleading drafting from templates.
@@ -62,12 +66,19 @@ export class PleadingsController {
   }
 
   @Get('templates')
-  @ApiOperation({ summary: 'List active pleading templates' })
-  async listTemplates(
-    @Query('category') category?: string,
-  ) {
-    const templates = await this.service.listTemplates(category);
+  @ApiOperation({
+    summary: 'List active drafting-skill templates (filter by category, practice area, search)',
+  })
+  async listTemplates(@Query() query: ListTemplatesQueryDto) {
+    const templates = await this.service.listTemplates(query);
     return { success: true, data: templates };
+  }
+
+  @Get('practice-areas')
+  @ApiOperation({ summary: 'Practice-area catalog with active template counts' })
+  async listPracticeAreas() {
+    const data = await this.service.listPracticeAreas();
+    return { success: true, data };
   }
 
   @Get('templates/:id')

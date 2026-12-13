@@ -7,6 +7,13 @@ export type PleadingCategory =
   | 'answer'
   | 'memorandum'
   | 'appeal'
+  | 'contract'
+  | 'affidavit'
+  | 'letter'
+  | 'opinion'
+  | 'corporate_document'
+  | 'regulatory_filing'
+  | 'policy'
   | 'other';
 
 export type PleadingStatus = 'pending' | 'generating' | 'completed' | 'failed';
@@ -31,6 +38,34 @@ export interface PleadingTemplateSection {
 export interface PleadingTemplateJson {
   sections: PleadingTemplateSection[];
   outputFormat: string;
+  /** Controlling Philippine law the skill rests on. */
+  authorities?: string[];
+  /** What counsel must verify before filing, signing or sending. */
+  verifyChecklist?: string[];
+}
+
+// ─── Practice Areas ────────────────────────────────────────
+
+export type PracticeAreaGroupKey = 'core' | 'business' | 'specialized';
+
+export interface PracticeArea {
+  key: string;
+  label: string;
+  group: PracticeAreaGroupKey;
+  description: string;
+  templateCount: number;
+}
+
+export interface PracticeAreaCatalog {
+  groups: { key: PracticeAreaGroupKey; label: string }[];
+  areas: PracticeArea[];
+}
+
+export interface TemplateFilters {
+  category?: string;
+  practiceArea?: string;
+  /** Search text; sent only when at least 2 characters. */
+  q?: string;
 }
 
 export interface PleadingSectionOutput {
@@ -52,6 +87,7 @@ export interface PleadingTemplateListItem {
   name: string;
   slug: string;
   category: string;
+  practiceArea: string;
   court: string | null;
   description: string | null;
   isActive: boolean;
@@ -124,6 +160,7 @@ export interface PleadingFilters {
   status?: string;
   templateId?: string;
   category?: string;
+  practiceArea?: string;
   matterId?: string;
   cursor?: string;
   limit?: number;
@@ -138,5 +175,12 @@ export const PLEADING_CATEGORY_LABELS: Record<string, string> = {
   answer: 'Answer',
   memorandum: 'Memorandum',
   appeal: 'Appeal',
+  contract: 'Contract / Deed',
+  affidavit: 'Affidavit',
+  letter: 'Letter',
+  opinion: 'Legal Opinion',
+  corporate_document: 'Corporate Document',
+  regulatory_filing: 'Regulatory Filing',
+  policy: 'Policy',
   other: 'Other',
 };

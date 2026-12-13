@@ -13,6 +13,8 @@ import type {
   PleadingTemplateListResponse,
   PleadingTemplateDetailResponse,
   PleadingTemplateDetail,
+  PracticeAreaCatalogResponse,
+  TemplateFilters,
 } from '../types';
 
 export function usePleadings(
@@ -28,6 +30,7 @@ export function usePleadings(
       if (params?.status) queryParams['status'] = params.status;
       if (params?.templateId) queryParams['templateId'] = params.templateId;
       if (params?.category) queryParams['category'] = params.category;
+      if (params?.practiceArea) queryParams['practiceArea'] = params.practiceArea;
       if (params?.matterId) queryParams['matterId'] = params.matterId;
       if (params?.cursor) queryParams['cursor'] = params.cursor;
 
@@ -55,14 +58,38 @@ export function usePleading(id: string | null) {
   });
 }
 
-export function usePleadingTemplates(category?: string) {
+export function usePleadingTemplates(
+  filters: TemplateFilters = {},
+  options?: { enabled?: boolean },
+) {
+  const q = filters.q?.trim() ?? '';
+  const params: Record<string, string> = {};
+  if (filters.category) params['category'] = filters.category;
+  if (filters.practiceArea) params['practiceArea'] = filters.practiceArea;
+  // The API rejects 1-character searches; below that, list without one.
+  if (q.length >= 2) params['q'] = q;
+
   return useQuery({
-    queryKey: ['pleading-templates', category],
+    queryKey: ['pleading-templates', params],
+    queryFn: () =>
+      apiClient.get<PleadingTemplateListResponse>('/pleadings/templates', { params }),
+    enabled: options?.enabled ?? true,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Practice-area catalog with active template counts. */
+export function usePracticeAreas(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ['pleading-practice-areas'],
     queryFn: async () => {
-      const queryParams: Record<string, string> = {};
-      if (category) queryParams['category'] = category;
-      return apiClient.get<PleadingTemplateListResponse>('/pleadings/templates', { params: queryParams });
+      const res = await apiClient.get<PracticeAreaCatalogResponse>(
+        '/pleadings/practice-areas',
+      );
+      return res.data;
     },
+    enabled: options?.enabled ?? true,
+    staleTime: 10 * 60 * 1000,
   });
 }
 

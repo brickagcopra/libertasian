@@ -1751,7 +1751,9 @@ model PleadingTemplate {
   name         String   @db.VarChar(255)
   slug         String   @unique @db.VarChar(100)
   category     String   @db.VarChar(50)
-  // category: motion, complaint, petition, answer, memorandum, appeal, other
+  // category: see TEMPLATE_CATEGORIES in src/modules/pleadings/practice-areas.ts
+  practiceArea String   @default("litigation") @map("practice_area") @db.VarChar(50)
+  // practiceArea: see PRACTICE_AREAS in src/modules/pleadings/practice-areas.ts
   court        String?  @db.VarChar(255)
   description  String?
   templateJson Json     @map("template_json")
@@ -1763,6 +1765,7 @@ model PleadingTemplate {
   pleadings Pleading[]
 
   @@index([category], map: "idx_pleading_templates_category")
+  @@index([practiceArea, isActive], map: "idx_pleading_templates_practice_area")
   @@map("pleading_templates")
 }
 

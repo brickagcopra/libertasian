@@ -3,7 +3,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { apiClient } from '../../../lib/api-client';
 import {
-  usePleadings, usePleading, usePleadingTemplates, usePleadingTemplate,
+  usePleadings, usePleading, usePleadingTemplates, usePleadingTemplate, usePracticeAreas,
   useGeneratePleading, useDeletePleading,
 } from './use-pleadings';
 
@@ -62,9 +62,38 @@ describe('usePleadingTemplates', () => {
 
   it('filters by category', async () => {
     mockGet.mockResolvedValueOnce({ data: [] });
-    renderHook(() => usePleadingTemplates('motion'), { wrapper: createWrapper() });
+    renderHook(() => usePleadingTemplates({ category: 'motion' }), { wrapper: createWrapper() });
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
     expect(mockGet).toHaveBeenCalledWith('/pleadings/templates', { params: { category: 'motion' } });
+  });
+
+  it('filters by practice area and a trimmed search of 2+ chars', async () => {
+    mockGet.mockResolvedValueOnce({ data: [] });
+    renderHook(() => usePleadingTemplates({ practiceArea: 'ip', q: ' license ' }), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(mockGet).toHaveBeenCalled());
+    expect(mockGet).toHaveBeenCalledWith('/pleadings/templates', {
+      params: { practiceArea: 'ip', q: 'license' },
+    });
+  });
+
+  it('omits a 1-character search', async () => {
+    mockGet.mockResolvedValueOnce({ data: [] });
+    renderHook(() => usePleadingTemplates({ q: 'x' }), { wrapper: createWrapper() });
+    await waitFor(() => expect(mockGet).toHaveBeenCalled());
+    expect(mockGet).toHaveBeenCalledWith('/pleadings/templates', { params: {} });
+  });
+});
+
+describe('usePracticeAreas', () => {
+  it('fetches the practice-area catalog', async () => {
+    const catalog = { groups: [], areas: [] };
+    mockGet.mockResolvedValueOnce(catalog);
+    const { result } = renderHook(() => usePracticeAreas(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockGet).toHaveBeenCalledWith('/pleadings/practice-areas');
+    expect(result.current.data).toEqual(catalog);
   });
 });
 

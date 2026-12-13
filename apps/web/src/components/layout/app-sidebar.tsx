@@ -102,7 +102,7 @@ const WORKSPACE_ITEMS: NavItem[] = [
   { href: '/workspace/annotations', label: 'Annotations', icon: HighlighterIcon },
   { href: '/workspace/memos', label: 'Memos', icon: FileEditIcon, minTier: 'pro' },
   { href: '/workspace/comparisons', label: 'Comparisons', icon: GitCompareArrowsIcon, minTier: 'pro' },
-  { href: '/workspace/pleadings', label: 'Pleadings', icon: ScrollIcon, minTier: 'pro' },
+  { href: '/workspace/pleadings', label: 'Drafting', icon: ScrollIcon, minTier: 'pro' },
   { href: '/workspace/timelines', label: 'Timelines', icon: ClockIcon, minTier: 'pro' },
   { href: '/workspace/hearing-prep', label: 'Hearing Prep', icon: BriefcaseIcon, minTier: 'pro' },
   { href: '/workspace/contradictions', label: 'Contradictions', icon: AlertTriangleIcon, minTier: 'team' },

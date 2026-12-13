@@ -1,0 +1,508 @@
+/**
+ * Intellectual Property drafting skills (practiceArea 'ip').
+ */
+import type { PleadingTemplateSeed } from '../pleading-templates';
+import {
+  caption,
+  contractParties,
+  date,
+  executionFields,
+  factsField,
+  legalBasisField,
+  parties,
+  reliefField,
+  select,
+  text,
+  textarea,
+} from './fields';
+
+const MARK_TYPES = [
+  'Word mark',
+  'Device / logo mark',
+  'Composite (word + device)',
+  'Three-dimensional / shape mark',
+  'Collective mark',
+];
+
+export const ipSkills: PleadingTemplateSeed[] = [
+  {
+    name: 'Trademark Clearance and Registrability Opinion',
+    slug: 'ip-trademark-clearance-registrability-opinion',
+    category: 'opinion',
+    practiceArea: 'ip',
+    description:
+      'Advisory memo assessing whether a proposed mark can be registered with IPOPHL and used without conflict, with a recommended filing strategy.',
+    templateJson: {
+      sections: [
+        parties('client', 'Client / Applicant', 'Name, nationality or place of incorporation, business address'),
+        text('proposed_mark', 'Proposed Mark', 'The word, logo or combination to be assessed'),
+        select('mark_type', 'Type of Mark', 'Form of the mark', MARK_TYPES),
+        textarea('goods_services', 'Goods / Services and Nice Classes', 'Products or services the mark will cover, with Nice class numbers if known'),
+        textarea('search_results', 'Search Results', 'Similar marks found in the IPOPHL database, WIPO Global Brand Database or market use, with registration numbers and owners'),
+        textarea('descriptiveness_notes', 'Distinctiveness Concerns', 'Any descriptive, generic, geographic or laudatory elements of the mark', false),
+        select('filing_route', 'Intended Filing Route', 'How the application will be filed', ['Direct national filing (IPOPHL)', 'Madrid Protocol designation of the Philippines', 'Undecided']),
+        legalBasisField(),
+      ],
+      outputFormat: 'clearance_opinion',
+      authorities: [
+        'Intellectual Property Code of the Philippines (RA 8293), Sec. 121 (definitions)',
+        'IP Code (RA 8293), Sec. 123 (registrability)',
+        'IP Code (RA 8293), Sec. 124.2 (declaration of actual use)',
+        'IP Code (RA 8293), Sec. 147 (rights conferred)',
+      ],
+      verifyChecklist: [
+        'Run a fresh IPOPHL trademark search on filing day; results in the memo may be stale.',
+        'Confirm the current Nice Classification edition and the IPOPHL fee schedule for each class.',
+        'Calendar the Declaration of Actual Use deadline (within three years from filing date) and confirm current DAU rules.',
+        'Check for well-known mark issues and prior unregistered use that could support an opposition.',
+        'Confirm whether the client should file via eTMfile or through a Madrid designation.',
+      ],
+    },
+  },
+  {
+    name: 'Response to IPOPHL Trademark Office Action (Registrability Report)',
+    slug: 'ip-response-to-trademark-office-action',
+    category: 'regulatory_filing',
+    practiceArea: 'ip',
+    court: 'IPOPHL Bureau of Trademarks',
+    description:
+      'Written response traversing the examiner’s objections in a trademark registrability report, with amendments and arguments for allowance.',
+    templateJson: {
+      sections: [
+        text('application_number', 'Application Number', 'IPOPHL trademark application number'),
+        text('mark', 'Mark', 'The applied-for mark'),
+        parties('applicant', 'Applicant', 'Applicant name and address'),
+        date('paper_mailing_date', 'Mailing Date of Office Action', 'Date the registrability report / paper was issued or mailed'),
+        select('objection_type', 'Main Objection', 'Principal ground raised by the examiner', [
+          'Confusingly similar to a registered or earlier-filed mark (Sec. 123.1(d))',
+          'Descriptive of the goods or services (Sec. 123.1(j))',
+          'Generic or customary term',
+          'Lacks distinctiveness',
+          'Deceptive or misleading',
+          'Formal / classification requirements',
+          'Multiple objections',
+        ]),
+        textarea('examiner_findings', 'Examiner’s Findings', 'Summarize or quote the objections and cited marks'),
+        textarea('arguments', 'Arguments for Registrability', 'Points of dissimilarity, differences in goods or trade channels, coexistence, acquired distinctiveness evidence'),
+        textarea('amendments', 'Proposed Amendments', 'Deletion or narrowing of goods, disclaimers, amended description of mark', false),
+      ],
+      outputFormat: 'office_action_response',
+      authorities: [
+        'IP Code (RA 8293), Sec. 123 (registrability)',
+        'IP Code (RA 8293), Sec. 133 (examination and publication)',
+      ],
+      verifyChecklist: [
+        'Compute the response deadline from the mailing date and confirm the current period and extension rules in the IPOPHL trademark regulations.',
+        'Confirm whether an extension fee or revival petition is needed if the period has lapsed.',
+        'Attach evidence of acquired distinctiveness (sales, advertising, surveys) if invoking Sec. 123.2.',
+        'File through the IPOPHL online system and keep the acknowledgment receipt.',
+      ],
+    },
+  },
+  {
+    name: 'Verified Notice of Opposition (Trademark)',
+    slug: 'ip-verified-notice-of-opposition-trademark',
+    category: 'petition',
+    practiceArea: 'ip',
+    court: 'IPOPHL Bureau of Legal Affairs',
+    description:
+      'Verified opposition against a published trademark application, setting out the opposer’s prior rights and the grounds that bar registration.',
+    templateJson: {
+      sections: [
+        ...caption('IPOPHL Bureau of Legal Affairs'),
+        parties('opposer', 'Opposer', 'Name, nationality, address and the marks it owns'),
+        parties('respondent_applicant', 'Respondent-Applicant', 'Applicant of the opposed mark'),
+        text('opposed_application', 'Opposed Application', 'Application number, mark, classes and E-Gazette publication date'),
+        select('grounds', 'Principal Ground', 'Main basis of the opposition', [
+          'Confusing similarity with opposer’s registered or earlier-filed mark',
+          'Well-known mark (Sec. 123.1(e)/(f))',
+          'Bad-faith filing',
+          'Descriptive / generic',
+          'Use of name or likeness without consent',
+          'Multiple grounds',
+        ]),
+        textarea('opposer_rights', 'Opposer’s Prior Rights', 'Registrations, first-use dates, territories, market presence and goodwill'),
+        factsField('Facts showing likelihood of confusion or other ground, including side-by-side comparison of marks and goods'),
+        textarea('evidence_list', 'Documentary Evidence', 'Certificates of registration, affidavits of witnesses, proof of use, marked as exhibits'),
+        reliefField('E.g., sustain the opposition and reject the application'),
+      ],
+      outputFormat: 'notice_of_opposition',
+      authorities: [
+        'IP Code (RA 8293), Sec. 123 (registrability)',
+        'IP Code (RA 8293), Sec. 134 (opposition)',
+      ],
+      verifyChecklist: [
+        'File within the opposition period counted from E-Gazette publication; confirm the current period and extension rules in the IPOPHL inter partes rules.',
+        'Opposition must be verified; attach witness affidavits and original or certified evidence as the current BLA rules require.',
+        'Include the certification against forum shopping and the opposition fee.',
+        'For foreign opposers, confirm authentication / apostille of the special power of attorney and corporate documents.',
+        'Check whether mandatory mediation under the IPOPHL ADR program applies.',
+      ],
+    },
+  },
+  {
+    name: 'Petition for Cancellation of Trademark Registration',
+    slug: 'ip-petition-cancellation-trademark-registration',
+    category: 'petition',
+    practiceArea: 'ip',
+    court: 'IPOPHL Bureau of Legal Affairs',
+    description:
+      'Petition to cancel a registered mark for non-use, genericness, fraud or registration contrary to the IP Code.',
+    templateJson: {
+      sections: [
+        ...caption('IPOPHL Bureau of Legal Affairs'),
+        parties('petitioner', 'Petitioner', 'Person who believes it is or will be damaged by the registration'),
+        parties('registrant', 'Respondent-Registrant', 'Owner of record of the registration'),
+        text('registration_details', 'Registration Details', 'Registration number, mark, classes and registration date'),
+        select('cancellation_ground', 'Ground for Cancellation', 'Sec. 151 ground relied on', [
+          'Non-use for an uninterrupted period of three years without legitimate reason',
+          'Mark has become generic',
+          'Registration obtained fraudulently or contrary to the IP Code',
+          'Mark used to misrepresent source of goods or services',
+          'Abandonment',
+        ]),
+        textarea('petitioner_interest', 'Petitioner’s Interest / Damage', 'How the registration harms the petitioner'),
+        factsField(),
+        reliefField('E.g., cancellation of Registration No. ___ and publication of the cancellation'),
+      ],
+      outputFormat: 'petition_for_cancellation',
+      authorities: [
+        'IP Code (RA 8293), Sec. 151 (cancellation)',
+        'IP Code (RA 8293), Sec. 152 (non-use of a mark)',
+        'IP Code (RA 8293), Sec. 124.2 (declaration of actual use)',
+      ],
+      verifyChecklist: [
+        'For a non-use ground, obtain IPOPHL records of the registrant’s DAU and affidavit-of-use filings and market investigation reports.',
+        'Verify the petition and attach the certification against forum shopping.',
+        'Confirm the current BLA filing fee and the inter partes rules on evidence and mediation.',
+        'If an infringement action involving the mark is pending in court, check whether the court has taken jurisdiction over cancellation.',
+      ],
+    },
+  },
+  {
+    name: 'Cease-and-Desist Letter (Trademark or Copyright)',
+    slug: 'ip-cease-and-desist-letter',
+    category: 'letter',
+    practiceArea: 'ip',
+    description:
+      'Demand letter requiring an alleged infringer to stop using a mark or copyrighted work, preserving claims for damages and enforcement.',
+    templateJson: {
+      sections: [
+        parties('rights_holder', 'Rights Holder (Client)', 'Owner of the IP right'),
+        parties('recipient', 'Recipient', 'Alleged infringer and address'),
+        select('right_type', 'Right Infringed', 'Kind of IP right asserted', ['Registered trademark', 'Unregistered mark / trade name', 'Copyright', 'Trademark and copyright']),
+        textarea('rights_basis', 'Basis of Rights', 'Registration numbers, works and dates of creation, chain of title'),
+        textarea('infringing_acts', 'Infringing Acts', 'What the recipient is doing, where, since when, with evidence references'),
+        textarea('demands', 'Demands', 'Cease use, withdraw products, take down listings, account for sales, written undertaking'),
+        text('compliance_period', 'Compliance Period', 'E.g., "10 days from receipt"'),
+        select('tone', 'Tone', 'Approach of the letter', ['Firm but open to settlement', 'Strict final demand', 'Coexistence proposal']),
+      ],
+      outputFormat: 'demand_letter',
+      authorities: [
+        'IP Code (RA 8293), Sec. 155 (trademark infringement)',
+        'IP Code (RA 8293), Sec. 168 (unfair competition)',
+        'IP Code (RA 8293), Sec. 177 (copyright or economic rights)',
+        'IP Code (RA 8293), Sec. 216 (remedies for copyright infringement)',
+      ],
+      verifyChecklist: [
+        'Confirm the registration is subsisting and the client is owner of record (check assignments and renewals).',
+        'Avoid statements that could support a counterclaim for damages or unjust vexation; keep allegations factual.',
+        'Preserve evidence (test purchases, notarized screenshots) before sending.',
+        'Send by a method that proves receipt (personal service, registered mail, courier with tracking).',
+      ],
+    },
+  },
+  {
+    name: 'Complaint for Trademark Infringement and Unfair Competition',
+    slug: 'ip-complaint-infringement-unfair-competition',
+    category: 'complaint',
+    practiceArea: 'ip',
+    court: 'Regional Trial Court (designated Special Commercial Court)',
+    description:
+      'Civil complaint for infringement and unfair competition with prayer for injunction, damages and destruction of infringing goods.',
+    templateJson: {
+      sections: [
+        ...caption('Regional Trial Court — Special Commercial Court'),
+        parties('plaintiff', 'Plaintiff', 'Owner of the mark'),
+        parties('defendant', 'Defendant(s)', 'Persons and entities engaged in the infringing acts'),
+        textarea('mark_rights', 'Plaintiff’s Mark and Registrations', 'Mark, registration numbers, goods, history of use and goodwill'),
+        factsField('Infringing acts, dates and places, likelihood of confusion, passing off'),
+        select('provisional_relief', 'Provisional Remedy', 'Provisional relief prayed for', ['Writ of preliminary injunction / TRO', 'Search and seizure (writ under IP rules)', 'None']),
+        textarea('damages', 'Damages Claimed', 'Actual damages or reasonable royalty, lost profits, exemplary damages, attorney’s fees'),
+        reliefField('Permanent injunction, damages, impounding and destruction of infringing goods'),
+        legalBasisField(),
+      ],
+      outputFormat: 'complaint',
+      authorities: [
+        'IP Code (RA 8293), Sec. 155 (infringement)',
+        'IP Code (RA 8293), Sec. 156 (damages)',
+        'IP Code (RA 8293), Sec. 157 (impounding and destruction)',
+        'IP Code (RA 8293), Sec. 168 (unfair competition)',
+        'Rules of Procedure for Intellectual Property Rights Cases (A.M. No. 10-3-10-SC)',
+      ],
+      verifyChecklist: [
+        'File before the RTC designated as a special commercial court for IP cases in the proper venue; confirm current designations.',
+        'Include verification and certification against forum shopping, and judicial affidavits as required by the IP rules.',
+        'Compute docket fees on the damages claimed; confirm the current schedule.',
+        'Confirm the applicable prescriptive period for the infringement and unfair-competition claims and its reckoning point.',
+        'Consider parallel administrative action before the IPOPHL BLA and avoid forum shopping.',
+      ],
+    },
+  },
+  {
+    name: 'Copyright License Agreement',
+    slug: 'ip-copyright-license-agreement',
+    category: 'contract',
+    practiceArea: 'ip',
+    description:
+      'Grant of rights to reproduce, distribute, adapt or publicly perform a copyrighted work, with scope, territory, royalties and moral-rights terms.',
+    templateJson: {
+      sections: [
+        ...contractParties(),
+        textarea('licensed_work', 'Licensed Work', 'Title, author, nature of the work, registration or deposit details if any'),
+        textarea('licensed_rights', 'Licensed Rights', 'Which economic rights (reproduction, distribution, adaptation, public performance, communication to the public)'),
+        select('exclusivity', 'Exclusivity', 'Nature of the grant', ['Exclusive', 'Non-exclusive', 'Sole (licensor retains use)']),
+        text('territory_term', 'Territory and Term', 'E.g., "Philippines, 3 years from effectivity"'),
+        textarea('royalties', 'Consideration / Royalties', 'Fixed fee, percentage, minimum guarantee, reporting and audit'),
+        textarea('moral_rights', 'Attribution and Moral Rights', 'Credit line, integrity of the work, waivers if any', false),
+        ...executionFields(),
+      ],
+      outputFormat: 'license_agreement',
+      authorities: [
+        'IP Code (RA 8293), Sec. 177 (economic rights)',
+        'IP Code (RA 8293), Sec. 180 (transfer or assignment of copyright)',
+        'IP Code (RA 8293), Sec. 193 (moral rights)',
+      ],
+      verifyChecklist: [
+        'Confirm the licensor holds title (check employment / commissioned-work rules and prior assignments).',
+        'If any underlying third-party content is included, confirm sublicensing rights.',
+        'Consider deposit or recordal with the IPOPHL Bureau of Copyright and Related Rights.',
+        'Notarize if the agreement will be recorded or used as evidence of transfer.',
+      ],
+    },
+  },
+  {
+    name: 'Trademark License Agreement',
+    slug: 'ip-trademark-license-agreement',
+    category: 'contract',
+    practiceArea: 'ip',
+    description:
+      'License to use a mark with quality-control provisions sufficient to protect the licensor’s goodwill, prepared for recordal with IPOPHL.',
+    templateJson: {
+      sections: [
+        ...contractParties(),
+        textarea('licensed_marks', 'Licensed Marks', 'Marks, registration numbers and classes'),
+        textarea('licensed_goods', 'Licensed Goods / Services', 'Products or services the licensee may offer under the marks'),
+        select('exclusivity', 'Exclusivity', 'Nature of the grant', ['Exclusive', 'Non-exclusive', 'Sole']),
+        textarea('quality_control', 'Quality Control', 'Standards, inspection rights, approval of packaging and advertising'),
+        textarea('royalties', 'Royalties and Reporting', 'Rates, minimums, payment schedule, withholding tax allocation'),
+        text('term_territory', 'Term and Territory', 'Duration, renewal and territory'),
+        ...executionFields(),
+      ],
+      outputFormat: 'license_agreement',
+      authorities: [
+        'IP Code (RA 8293), Sec. 150 (license contracts)',
+        'IP Code (RA 8293), Sec. 149 (assignment and transfer of application and registration)',
+      ],
+      verifyChecklist: [
+        'Sec. 150 requires effective quality control by the licensor; make sure the control clauses are operative, not boilerplate.',
+        'Record the license with IPOPHL; confirm the current recordal requirements and fees.',
+        'Check the tax treatment of royalties (final withholding tax for non-resident licensors and treaty relief).',
+        'If the licensor is foreign, confirm technology-transfer provisions do not also apply.',
+      ],
+    },
+  },
+  {
+    name: 'Patent and Technology Transfer Agreement',
+    slug: 'ip-technology-transfer-agreement',
+    category: 'contract',
+    practiceArea: 'ip',
+    description:
+      'Licensing of patents, know-how and technical assistance drafted to avoid prohibited clauses and include the mandatory provisions of the IP Code.',
+    templateJson: {
+      sections: [
+        ...contractParties(),
+        textarea('technology', 'Licensed Technology', 'Patents (numbers), know-how, technical documentation, improvements'),
+        textarea('field_of_use', 'Field of Use and Territory', 'Permitted applications, products and territory'),
+        textarea('technical_assistance', 'Technical Assistance and Training', 'Services, personnel, timelines', false),
+        textarea('compensation', 'Royalties and Fees', 'Royalty base and rate, lump sums, withholding tax allocation'),
+        textarea('improvements', 'Improvements and Grant-Back', 'Treatment of improvements by either party'),
+        text('governing_law', 'Governing Law and Dispute Resolution', 'Philippine law; venue or arbitration seat'),
+        ...executionFields(),
+      ],
+      outputFormat: 'technology_transfer_agreement',
+      authorities: [
+        'IP Code (RA 8293), Sec. 87 (prohibited clauses)',
+        'IP Code (RA 8293), Sec. 88 (mandatory provisions)',
+        'IP Code (RA 8293), Sec. 90 (non-conformity with Secs. 87 and 88)',
+      ],
+      verifyChecklist: [
+        'Review every clause against the Sec. 87 prohibited-clause list; justify any exception under Sec. 91.',
+        'Confirm the current IPOPHL Documentation, Information and Technology Transfer Bureau (DITTB) rules on registration or certificate of compliance.',
+        'Confirm patents are in force and maintenance fees are paid.',
+        'Check BIR withholding and treaty relief on royalties paid abroad.',
+        'Notarize and, for foreign signatories, apostille as needed for recordal.',
+      ],
+    },
+  },
+  {
+    name: 'Deed of Assignment of Intellectual Property Rights',
+    slug: 'ip-deed-of-assignment-ip-rights',
+    category: 'contract',
+    practiceArea: 'ip',
+    description:
+      'Outright transfer of trademarks, patents, copyrights or domain names, drafted for recordal with IPOPHL.',
+    templateJson: {
+      sections: [
+        parties('assignor', 'Assignor', 'Current owner of record'),
+        parties('assignee', 'Assignee', 'Transferee'),
+        textarea('assigned_ip', 'Assigned IP', 'Schedule of registrations, applications, works, domain names, with numbers'),
+        select('include_goodwill', 'Goodwill', 'For marks, whether the business goodwill passes', ['Assignment with goodwill', 'Not applicable (no marks)']),
+        textarea('consideration', 'Consideration', 'Price and payment terms'),
+        textarea('warranties', 'Warranties', 'Title, no encumbrances, no pending disputes, validity', false),
+        ...executionFields(),
+      ],
+      outputFormat: 'deed_of_assignment',
+      authorities: [
+        'IP Code (RA 8293), Sec. 149 (assignment of marks)',
+        'IP Code (RA 8293), Sec. 50 to 53 (assignment of patents and recording)',
+        'IP Code (RA 8293), Sec. 180 (transfer of copyright)',
+      ],
+      verifyChecklist: [
+        'Patent and trademark assignments must be in writing and recorded with IPOPHL to bind third parties; confirm recordal forms and fees.',
+        'Notarize; for foreign execution, apostille or consularize.',
+        'Check documentary stamp tax and any capital gains or income tax on the transfer.',
+        'Confirm no outstanding licenses or liens are left unaddressed.',
+      ],
+    },
+  },
+  {
+    name: 'Software Development and IP Ownership Agreement',
+    slug: 'ip-software-development-ip-ownership-agreement',
+    category: 'contract',
+    practiceArea: 'ip',
+    description:
+      'Agreement for commissioned software that settles who owns the code and deliverables, with acceptance testing and open-source controls.',
+    templateJson: {
+      sections: [
+        ...contractParties(),
+        textarea('scope', 'Scope and Deliverables', 'Functional description, milestones, documentation'),
+        select('ownership_model', 'IP Ownership Model', 'Who owns the deliverables', [
+          'Client owns all deliverables (assignment)',
+          'Developer owns; client gets perpetual license',
+          'Client owns bespoke code; developer retains pre-existing tools',
+        ]),
+        textarea('fees', 'Fees and Milestones', 'Price, payment triggers, change requests'),
+        textarea('acceptance', 'Acceptance Testing', 'Criteria, testing period, deemed acceptance'),
+        textarea('open_source', 'Open-Source and Third-Party Components', 'Permitted licenses and disclosure duties', false),
+        textarea('warranty_support', 'Warranty and Support', 'Bug-fix period, SLAs', false),
+        ...executionFields(),
+      ],
+      outputFormat: 'software_development_agreement',
+      authorities: [
+        'IP Code (RA 8293), Sec. 172 (literary and artistic works, including computer programs)',
+        'IP Code (RA 8293), Sec. 178.4 (commissioned works)',
+        'IP Code (RA 8293), Sec. 180 (transfer of copyright)',
+      ],
+      verifyChecklist: [
+        'Under Sec. 178.4, copyright in a commissioned work stays with the creator unless there is a written stipulation; make the assignment express.',
+        'Confirm the developer’s own employees and subcontractors have assigned their rights to the developer.',
+        'If personal data is processed, attach a data processing agreement under the Data Privacy Act.',
+        'Check whether escrow of source code is needed.',
+      ],
+    },
+  },
+  {
+    name: 'Utility Model / Industrial Design Filing Memo',
+    slug: 'ip-utility-model-industrial-design-filing-memo',
+    category: 'opinion',
+    practiceArea: 'ip',
+    description:
+      'Advisory memo on whether to protect a product as a utility model, industrial design or invention patent, with filing requirements and timeline.',
+    templateJson: {
+      sections: [
+        parties('client', 'Client / Inventor', 'Owner and creator details'),
+        textarea('creation', 'Description of the Creation', 'Technical features, appearance, intended use'),
+        select('protection_sought', 'Protection Being Considered', 'Type of filing under review', ['Utility model', 'Industrial design', 'Invention patent', 'Compare all options']),
+        date('first_disclosure', 'Date of First Public Disclosure', 'Earliest sale, exhibit, publication or online post', false),
+        textarea('prior_art', 'Known Prior Art', 'Similar products or publications known to the client', false),
+        textarea('commercial_goals', 'Commercial Goals', 'Markets, licensing plans, product lifecycle'),
+      ],
+      outputFormat: 'filing_memo',
+      authorities: [
+        'IP Code (RA 8293), Sec. 108 (utility models — applicability of patent provisions)',
+        'IP Code (RA 8293), Sec. 109 (special provisions on utility models)',
+        'IP Code (RA 8293), Sec. 112 (industrial designs)',
+        'IP Code (RA 8293), Sec. 25 (non-prejudicial disclosure)',
+      ],
+      verifyChecklist: [
+        'Compute the grace period for non-prejudicial disclosure from the first disclosure date and confirm the current period.',
+        'Confirm current terms of protection and renewal or annuity schedules with IPOPHL.',
+        'Check foreign filing deadlines under the Paris Convention priority period.',
+        'Prepare drawings and claims per current IPOPHL formatting regulations.',
+      ],
+    },
+  },
+  {
+    name: 'Online Marketplace Takedown Notice',
+    slug: 'ip-online-marketplace-takedown-notice',
+    category: 'letter',
+    practiceArea: 'ip',
+    description:
+      'Notice to an e-marketplace or platform requesting removal of listings that infringe the client’s trademark or copyright.',
+    templateJson: {
+      sections: [
+        parties('rights_holder', 'Rights Holder', 'Owner of the IP right and authorized representative'),
+        text('platform', 'Platform', 'Name of the e-marketplace or online platform'),
+        textarea('listings', 'Infringing Listings', 'URLs, seller names, listing IDs, date captured'),
+        textarea('rights_basis', 'Rights Relied On', 'Registration numbers, copyrighted works, authorization letters'),
+        select('infringement_type', 'Type of Infringement', 'Nature of the listing', ['Counterfeit goods', 'Unauthorized use of mark', 'Copyright (images, text, media)', 'Lookalike / passing off']),
+        textarea('good_faith_statement', 'Good-Faith Declaration', 'Statement of accuracy and authority to act', false),
+      ],
+      outputFormat: 'takedown_notice',
+      authorities: [
+        'IP Code (RA 8293), Sec. 155 (trademark infringement)',
+        'IP Code (RA 8293), Sec. 216 (copyright infringement remedies)',
+        'Internet Transactions Act of 2023 (RA 11967)',
+      ],
+      verifyChecklist: [
+        'Confirm the current RA 11967 IRR and DTI E-Commerce Bureau rules on takedown and platform obligations.',
+        'Use the platform’s own IP protection portal format where required; many reject free-form notices.',
+        'Capture and preserve the listings (notarized screenshots or test purchases) before takedown.',
+        'Consider an IPOPHL IPEO referral or DTI complaint for repeat sellers.',
+      ],
+    },
+  },
+  {
+    name: 'Employee Invention Assignment and Confidentiality Agreement',
+    slug: 'ip-employee-invention-confidentiality-agreement',
+    category: 'contract',
+    practiceArea: 'ip',
+    description:
+      'Agreement securing the employer’s rights to employee inventions and works and protecting trade secrets during and after employment.',
+    templateJson: {
+      sections: [
+        parties('employer', 'Employer', 'Company name, address and signatory'),
+        parties('employee', 'Employee', 'Name, position and address'),
+        textarea('scope_of_duties', 'Scope of Employee Duties', 'Regular duties relevant to determining employee-created IP'),
+        textarea('confidential_info', 'Confidential Information', 'Categories of trade secrets and confidential data'),
+        textarea('prior_inventions', 'Excluded Prior Inventions', 'Inventions the employee owns before employment', false),
+        text('post_employment_period', 'Post-Employment Confidentiality Period', 'E.g., "3 years" or "indefinitely for trade secrets"'),
+        textarea('non_compete', 'Non-Compete / Non-Solicit', 'Restrictions, duration and territory, if any', false),
+        ...executionFields(),
+      ],
+      outputFormat: 'employee_ip_agreement',
+      authorities: [
+        'IP Code (RA 8293), Sec. 30 (inventions created pursuant to a commission / in the course of employment)',
+        'IP Code (RA 8293), Sec. 178.3 (works created during employment)',
+        'Revised Penal Code, Art. 292 (revelation of industrial secrets)',
+      ],
+      verifyChecklist: [
+        'Non-compete clauses must be reasonable as to time, place and trade; check current jurisprudence before including one.',
+        'Make clear which works fall within regular duties; works outside regular duties default to the employee.',
+        'Align with the employment contract and company code of conduct to avoid inconsistency.',
+        'Notarization is optional but helps prove execution.',
+      ],
+    },
+  },
+];

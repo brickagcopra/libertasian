@@ -8,6 +8,8 @@ import type {
   GeneratePleadingInput,
   PleadingTemplateListItem,
   PleadingTemplateDetail,
+  PracticeAreaCatalog,
+  TemplateFilters,
 } from '../types';
 
 export function usePleadings(filters: PleadingFilters = {}) {
@@ -17,6 +19,7 @@ export function usePleadings(filters: PleadingFilters = {}) {
   if (filters.status) params['status'] = filters.status;
   if (filters.templateId) params['templateId'] = filters.templateId;
   if (filters.category) params['category'] = filters.category;
+  if (filters.practiceArea) params['practiceArea'] = filters.practiceArea;
   if (filters.matterId) params['matterId'] = filters.matterId;
 
   return useQuery({
@@ -52,18 +55,31 @@ export function usePleading(id: string, enabled = true) {
   });
 }
 
-export function usePleadingTemplates(category?: string) {
+export function usePleadingTemplates(filters: TemplateFilters = {}) {
+  const q = filters.q?.trim() ?? '';
   const params: Record<string, string> = {};
-  if (category) params['category'] = category;
+  if (filters.category) params['category'] = filters.category;
+  if (filters.practiceArea) params['practiceArea'] = filters.practiceArea;
+  // The API rejects 1-character searches; below that, list without one.
+  if (q.length >= 2) params['q'] = q;
 
   return useQuery({
-    queryKey: ['pleading-templates', category],
+    queryKey: ['pleading-templates', params],
     // `GET /pleadings/templates` returns a bare { success, data } envelope,
     // which `apiClient` already strips — the generic names the template array.
     queryFn: () =>
       apiClient.get<PleadingTemplateListItem[]>('/pleadings/templates', {
         params,
       }),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+/** Practice-area catalog with active template counts (envelope unwrapped). */
+export function usePracticeAreas() {
+  return useQuery({
+    queryKey: ['pleading-practice-areas'],
+    queryFn: () => apiClient.get<PracticeAreaCatalog>('/pleadings/practice-areas'),
     staleTime: 10 * 60 * 1000,
   });
 }
