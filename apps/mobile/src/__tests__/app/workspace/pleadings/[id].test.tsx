@@ -9,6 +9,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: ({ name }: { name: string }) 
 const mockUsePleading = jest.fn();
 jest.mock('@/features/pleadings/hooks/use-pleadings', () => ({
   usePleading: (...args: unknown[]) => mockUsePleading(...args),
+  usePleadingTemplate: () => ({ data: undefined, isLoading: false }),
   useDeletePleading: () => ({ mutate: jest.fn() }),
 }));
 
