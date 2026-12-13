@@ -34,7 +34,7 @@ const cases: Array<{ segment: string; title: string; metadata: { title?: unknown
   { segment: 'notes', title: 'Notes', metadata: notes },
   { segment: 'annotations', title: 'Annotations', metadata: annotations },
   { segment: 'timelines', title: 'Timelines', metadata: timelines },
-  { segment: 'pleadings', title: 'Pleadings', metadata: pleadings },
+  { segment: 'pleadings', title: 'Drafting Skills', metadata: pleadings },
   { segment: 'hearing-prep', title: 'Hearing Prep', metadata: hearingPrep },
   { segment: 'contradictions', title: 'Contradictions', metadata: contradictions },
   { segment: 'research-workspaces', title: 'Research Workspaces', metadata: researchWorkspaces },

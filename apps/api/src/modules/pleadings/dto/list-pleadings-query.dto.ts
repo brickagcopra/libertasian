@@ -2,6 +2,8 @@ import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
+import { PRACTICE_AREA_KEYS, TEMPLATE_CATEGORIES } from '../practice-areas';
+
 export class ListPleadingsQueryDto {
   @ApiPropertyOptional({ description: 'Cursor for pagination (last pleading ID)' })
   @IsUUID()
@@ -31,9 +33,17 @@ export class ListPleadingsQueryDto {
 
   @ApiPropertyOptional({
     description: 'Filter by template category',
-    enum: ['motion', 'complaint', 'petition', 'answer', 'memorandum', 'appeal', 'other'],
+    enum: TEMPLATE_CATEGORIES,
   })
-  @IsIn(['motion', 'complaint', 'petition', 'answer', 'memorandum', 'appeal', 'other'])
+  @IsIn(TEMPLATE_CATEGORIES)
   @IsOptional()
   category?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by the template practice area',
+    enum: PRACTICE_AREA_KEYS,
+  })
+  @IsIn(PRACTICE_AREA_KEYS)
+  @IsOptional()
+  practiceArea?: string;
 }

@@ -18,6 +18,9 @@ from src.pleadings.schemas import (
 )
 from src.pleadings.service import (
     _build_search_query,
+    _filter_citations,
+    _retrieved_ids,
+    _template_authorities,
     _compute_confidence,
     _format_input_data,
     _parse_pleading_response,
@@ -63,7 +66,15 @@ def _make_full_pleading_data() -> dict[str, Any]:
 
 
 def _make_passages(count: int) -> list[MagicMock]:
-    return [MagicMock() for _ in range(count)]
+    """Passages whose first one is doc-0001§sec-001, the source the factory
+    pleading cites; the rest are distinct documents."""
+    passages = []
+    for i in range(count):
+        p = MagicMock()
+        p.document_id = f"doc-{i + 1:04d}"
+        p.section_id = f"sec-{i + 1:03d}"
+        passages.append(p)
+    return passages
 
 
 def _make_request(**overrides: Any) -> PleadingGenerationRequest:
@@ -381,3 +392,86 @@ class TestGeneratePleading:
         # Check that retrieve was called with a query containing context_query
         call_args = self.mock_retrieve.call_args
         assert "quasi-delict" in call_args[0][0]
+
+
+# ---------------------------------------------------------------------------
+# Drafting skills: authorities + citation validation
+# ---------------------------------------------------------------------------
+
+
+class TestTemplateAuthorities:
+    def test_reads_string_authorities(self) -> None:
+        tj = {"sections": [], "authorities": ["Labor Code, Art. 297", "  ", 7]}
+        assert _template_authorities(tj) == ["Labor Code, Art. 297"]
+
+    def test_missing_or_malformed(self) -> None:
+        assert _template_authorities({"sections": []}) == []
+        assert _template_authorities({"authorities": "RA 10173"}) == []
+        assert _template_authorities(None) == []
+
+    def test_authorities_feed_search_query(self) -> None:
+        request = _make_request(
+            context_query=None,
+            input_data={},
+            template_json={
+                "sections": [],
+                "authorities": ["Data Privacy Act of 2012 (RA 10173)", "NPC Circular 16-03"],
+            },
+        )
+        query = _build_search_query(request)
+        assert "RA 10173" in query
+        assert "NPC Circular 16-03" in query
+
+
+class TestFilterCitations:
+    def test_drops_unretrieved_sources_and_clears_unretrieved_sections(self) -> None:
+        retrieved = _retrieved_ids(_make_passages(2))  # doc-0001§sec-001, doc-0002§sec-002
+        data = {
+            "sections": [
+                {
+                    "key": "body",
+                    "citations": [
+                        {"source_id": "doc-0001", "section_id": "sec-001", "text": "ok"},
+                        {"source_id": "doc-0002", "section_id": "sec-999", "text": "bad sec"},
+                        {"source_id": "doc-fabricated", "section_id": None, "text": "bad doc"},
+                    ],
+                }
+            ],
+            "all_citations": [{"source_id": "doc-fabricated", "text": "x"}],
+        }
+        out = _filter_citations(data, retrieved)
+        cites = out["sections"][0]["citations"]
+        assert [c["source_id"] for c in cites] == ["doc-0001", "doc-0002"]
+        assert cites[0]["section_id"] == "sec-001"
+        assert cites[1]["section_id"] is None
+        assert out["all_citations"] == []
+
+    @pytest.mark.asyncio
+    async def test_pipeline_drops_fabricated_citation(self) -> None:
+        data = _make_full_pleading_data()
+        data["all_citations"].append({"source_id": "doc-made-up", "text": "fake"})
+        with (
+            patch("src.pleadings.service.get_model_info", MagicMock(return_value={"model_name": "m"})),
+            patch("src.pleadings.service.generate_completion", AsyncMock(return_value=json.dumps(data))),
+            patch("src.pleadings.service.retrieve_by_query", AsyncMock(return_value=_make_passages(3))),
+        ):
+            response = await generate_pleading(_make_request())
+        assert [c.source_id for c in response.citations] == ["doc-0001"]
+
+    @pytest.mark.asyncio
+    async def test_authorities_rendered_in_prompt(self) -> None:
+        mock_generate = AsyncMock(return_value=json.dumps(_make_full_pleading_data()))
+        with (
+            patch("src.pleadings.service.get_model_info", MagicMock(return_value={"model_name": "m"})),
+            patch("src.pleadings.service.generate_completion", mock_generate),
+            patch("src.pleadings.service.retrieve_by_query", AsyncMock(return_value=_make_passages(3))),
+        ):
+            await generate_pleading(
+                _make_request(
+                    template_category="contract",
+                    template_json={"sections": [], "authorities": ["Civil Code, Art. 1458"]},
+                )
+            )
+        prompt = mock_generate.call_args.kwargs["user_prompt"]
+        assert "---CONTROLLING LAW---\n- Civil Code, Art. 1458" in prompt
+        assert "CONTRACT / DEED / AGREEMENT" in prompt

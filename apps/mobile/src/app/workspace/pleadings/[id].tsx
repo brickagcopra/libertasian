@@ -12,8 +12,10 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   usePleading,
+  usePleadingTemplate,
   useDeletePleading,
 } from '../../../features/pleadings/hooks/use-pleadings';
+import { SkillGuidance } from '../../../features/pleadings/components/skill-guidance';
 import { PLEADING_CATEGORY_LABELS } from '../../../features/pleadings/types';
 import type { PleadingSectionOutput } from '../../../features/pleadings/types';
 
@@ -31,6 +33,8 @@ export default function PleadingDetailScreen() {
 
   // Bare { success, data } envelope — already unwrapped by `apiClient`.
   const pleading = resp;
+  const templateId = pleading?.template.id ?? '';
+  const { data: template } = usePleadingTemplate(templateId, templateId.length > 0);
 
   const handleDelete = useCallback(() => {
     if (!id) return;
@@ -176,6 +180,10 @@ export default function PleadingDetailScreen() {
         {/* Completed - Generated Output */}
         {pleading.status === 'completed' && pleading.generatedOutput && (
           <>
+            {template?.templateJson && (
+              <SkillGuidance templateJson={template.templateJson} defaultOpen />
+            )}
+
             {/* Title */}
             <Text style={styles.pleadingTitle}>
               {pleading.generatedOutput.title}

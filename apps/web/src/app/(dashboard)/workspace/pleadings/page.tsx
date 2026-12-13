@@ -3,27 +3,36 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { usePleadings } from '@/features/pleadings/hooks/use-pleadings';
+import {
+  usePleadings,
+  usePracticeAreas,
+} from '@/features/pleadings/hooks/use-pleadings';
 import { useMatters } from '@/features/workspace/hooks/use-matters';
 import { GeneratePleadingDialog } from '@/features/pleadings/components/generate-pleading-dialog';
 import {
   PLEADING_CATEGORY_LABELS,
   PLEADING_STATUS_COLORS,
 } from '@/features/pleadings/types';
-import type { PleadingListItem } from '@/features/pleadings/types';
+import type {
+  PleadingListItem,
+  PracticeAreaCatalog,
+} from '@/features/pleadings/types';
 import { UpgradeBanner } from '@/components/paywall/upgrade-banner';
 import { useCanAccessPaidFeature } from '@/hooks/useCanAccessPaidFeature';
 
 export default function PleadingsPage() {
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
+  const [practiceArea, setPracticeArea] = useState('');
   const [showGenerate, setShowGenerate] = useState(false);
+  const [dialogArea, setDialogArea] = useState<string | undefined>();
 
   const { canAccess } = useCanAccessPaidFeature();
 
   const { data, isLoading, error } = usePleadings(
     {
       category: category || undefined,
+      practiceArea: practiceArea || undefined,
       status: status || undefined,
     },
     { enabled: canAccess },
@@ -36,22 +45,28 @@ export default function PleadingsPage() {
   }));
 
   const pleadings = data?.data ?? [];
+  const { data: practiceAreas } = usePracticeAreas({ enabled: canAccess });
+
+  const openGenerate = (area?: string) => {
+    setDialogArea(area);
+    setShowGenerate(true);
+  };
 
   if (!canAccess) {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Pleading Assistance</h1>
+          <h1 className="text-2xl font-bold">Drafting Skills</h1>
           <p className="mt-1 text-sm text-gray-500">
-            AI-assisted pleading drafts with template-guided generation and
-            citations
+            AI-assisted Philippine pleadings, contracts and filings across 15
+            practice areas, with citations
           </p>
         </div>
         <UpgradeBanner
           variant="modal"
           corpus="derivatives"
           surface="workspace/pleadings"
-          message="Pleading templates are included on paid plans. Upgrade to draft pleadings from templates."
+          message="Drafting skills are included on paid plans. Upgrade to draft pleadings, contracts and filings from templates."
         />
       </div>
     );
@@ -62,22 +77,41 @@ export default function PleadingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Pleading Assistance</h1>
+          <h1 className="text-2xl font-bold">Drafting Skills</h1>
           <p className="mt-1 text-sm text-gray-500">
-            AI-assisted pleading drafts with template-guided generation and
-            citations
+            AI-assisted Philippine pleadings, contracts and filings across 15
+            practice areas, with citations
           </p>
         </div>
         <button
-          onClick={() => setShowGenerate(true)}
+          onClick={() => openGenerate()}
           className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
         >
-          New Pleading
+          New Draft
         </button>
       </div>
 
+      {practiceAreas && (
+        <SkillLibrary catalog={practiceAreas} onSelect={openGenerate} />
+      )}
+
+      <h2 className="text-lg font-semibold text-gray-900">My Drafts</h2>
+
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
+        <select
+          value={practiceArea}
+          onChange={(e) => setPracticeArea(e.target.value)}
+          aria-label="Filter drafts by practice area"
+          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+        >
+          <option value="">All Practice Areas</option>
+          {(practiceAreas?.areas ?? []).map((a) => (
+            <option key={a.key} value={a.key}>
+              {a.label}
+            </option>
+          ))}
+        </select>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
@@ -118,7 +152,7 @@ export default function PleadingsPage() {
       {/* Error */}
       {error && (
         <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">
-          Failed to load pleadings:{' '}
+          Failed to load drafts:{' '}
           {error instanceof Error ? error.message : 'Unknown error'}
         </div>
       )}
@@ -127,16 +161,16 @@ export default function PleadingsPage() {
       {!isLoading && !error && pleadings.length === 0 && (
         <div className="rounded-lg border-2 border-dashed p-12 text-center">
           <p className="text-sm font-medium text-gray-900">
-            No pleadings yet
+            No drafts yet
           </p>
           <p className="mt-1 text-sm text-gray-500">
-            Generate your first AI-assisted pleading from a template.
+            Pick a practice area above, or start a new draft from any skill.
           </p>
           <button
-            onClick={() => setShowGenerate(true)}
+            onClick={() => openGenerate()}
             className="mt-4 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
           >
-            New Pleading
+            New Draft
           </button>
         </div>
       )}
@@ -155,8 +189,58 @@ export default function PleadingsPage() {
         open={showGenerate}
         onClose={() => setShowGenerate(false)}
         matters={matters}
+        initialPracticeArea={dialogArea}
       />
     </div>
+  );
+}
+
+function SkillLibrary({
+  catalog,
+  onSelect,
+}: {
+  catalog: PracticeAreaCatalog;
+  onSelect: (area: string) => void;
+}) {
+  return (
+    <section aria-labelledby="skill-library-heading" className="space-y-4">
+      <h2 id="skill-library-heading" className="text-lg font-semibold text-gray-900">
+        Skill Library
+      </h2>
+      {catalog.groups.map((group) => {
+        const areas = catalog.areas.filter(
+          (a) => a.group === group.key && a.templateCount > 0,
+        );
+        if (areas.length === 0) return null;
+        return (
+          <div key={group.key}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+              {group.label}
+            </p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {areas.map((area) => (
+                <button
+                  key={area.key}
+                  type="button"
+                  onClick={() => onSelect(area.key)}
+                  className="rounded-md border border-gray-200 bg-white p-3 text-left hover:border-gray-400 hover:bg-gray-50"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-semibold text-gray-900">
+                      {area.label}
+                    </span>
+                    <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
+                      {area.templateCount} skills
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">{area.description}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

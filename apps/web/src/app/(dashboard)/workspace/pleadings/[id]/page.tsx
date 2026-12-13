@@ -6,11 +6,14 @@ import { useParams, useRouter } from 'next/navigation';
 
 import {
   usePleading,
+  usePleadingTemplate,
   useDeletePleading,
 } from '@/features/pleadings/hooks/use-pleadings';
+import { SkillGuidance } from '@/features/pleadings/components/generate-pleading-dialog';
 import {
   PLEADING_CATEGORY_LABELS,
   PLEADING_STATUS_COLORS,
+  citationSourceId,
 } from '@/features/pleadings/types';
 import type { CitationRef, PleadingSectionOutput } from '@/features/pleadings/types';
 
@@ -21,6 +24,7 @@ export default function PleadingDetailPage() {
 
   const { data: pleading, isLoading, error } = usePleading(pleadingId);
   const deletePleading = useDeletePleading();
+  const { data: template } = usePleadingTemplate(pleading?.template.id ?? null);
 
   const handleDelete = useCallback(() => {
     if (!pleading) return;
@@ -59,7 +63,7 @@ export default function PleadingDetailPage() {
           href="/workspace/pleadings"
           className="text-sm text-gray-500 hover:text-gray-700"
         >
-          &larr; Back to Pleadings
+          &larr; Back to Drafting Skills
         </Link>
         <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">
           {error instanceof Error ? error.message : 'Pleading not found.'}
@@ -187,6 +191,10 @@ export default function PleadingDetailPage() {
       {/* Completed - Generated Output */}
       {pleading.status === 'completed' && generatedOutput && (
         <div className="space-y-6">
+          {template?.templateJson && (
+            <SkillGuidance templateJson={template.templateJson} defaultOpen />
+          )}
+
           {/* Sections */}
           {sections.map((section, index) => (
             <PleadingSectionCard
@@ -203,22 +211,25 @@ export default function PleadingDetailPage() {
                 Sources ({pleading.citationsJson.length})
               </h2>
               <ul className="mt-2 space-y-1">
-                {pleading.citationsJson.map((citation, i) => (
+                {pleading.citationsJson.map((citation, i) => {
+                  const sourceId = citationSourceId(citation);
+                  return (
                   <li key={i} className="text-xs text-gray-600">
                     <span className="font-mono text-gray-400">
                       [{i + 1}]
                     </span>{' '}
                     {citation.text}
-                    {citation.sourceId && (
+                    {sourceId && (
                       <Link
-                        href={`/reader/${citation.sourceId}`}
+                        href={`/reader/${sourceId}`}
                         className="ml-1 text-blue-600 hover:underline"
                       >
                         View source
                       </Link>
                     )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </div>
           )}
@@ -260,14 +271,15 @@ function PleadingSectionCard({
 }
 
 function CitationTag({ citation }: { citation: CitationRef }) {
-  if (citation.sourceId) {
+  const sourceId = citationSourceId(citation);
+  if (sourceId) {
     return (
       <Link
-        href={`/reader/${citation.sourceId}`}
+        href={`/reader/${sourceId}`}
         className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700 hover:underline"
         title={citation.text}
       >
-        Source {citation.sourceId.slice(0, 8)}
+        Source {sourceId.slice(0, 8)}
       </Link>
     );
   }

@@ -7,6 +7,7 @@ import {
   usePleadings,
   usePleading,
   usePleadingTemplates,
+  usePracticeAreas,
   usePleadingTemplate,
   useGeneratePleading,
   useDeletePleading,
@@ -141,7 +142,7 @@ describe('use-pleadings hooks', () => {
     it('should pass category param when provided', async () => {
       vi.mocked(apiClient.get).mockResolvedValue({ success: true, data: [] });
 
-      const { result } = renderHook(() => usePleadingTemplates('motion'), {
+      const { result } = renderHook(() => usePleadingTemplates({ category: 'motion' }), {
         wrapper: createWrapper(),
       });
 
@@ -149,6 +150,44 @@ describe('use-pleadings hooks', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/pleadings/templates', {
         params: { category: 'motion' },
       });
+    });
+
+    it('should pass practice area and a trimmed search of 2+ chars', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ success: true, data: [] });
+
+      const { result } = renderHook(
+        () => usePleadingTemplates({ practiceArea: 'labor', q: '  notice ' }),
+        { wrapper: createWrapper() },
+      );
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(apiClient.get).toHaveBeenCalledWith('/pleadings/templates', {
+        params: { practiceArea: 'labor', q: 'notice' },
+      });
+    });
+
+    it('should omit a 1-character search', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ success: true, data: [] });
+
+      const { result } = renderHook(() => usePleadingTemplates({ q: 'a' }), {
+        wrapper: createWrapper(),
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(apiClient.get).toHaveBeenCalledWith('/pleadings/templates', { params: {} });
+    });
+  });
+
+  describe('usePracticeAreas', () => {
+    it('should fetch the practice-area catalog', async () => {
+      const catalog = { groups: [], areas: [] };
+      vi.mocked(apiClient.get).mockResolvedValue({ success: true, data: catalog });
+
+      const { result } = renderHook(() => usePracticeAreas(), { wrapper: createWrapper() });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(apiClient.get).toHaveBeenCalledWith('/pleadings/practice-areas');
+      expect(result.current.data).toEqual(catalog);
     });
   });
 

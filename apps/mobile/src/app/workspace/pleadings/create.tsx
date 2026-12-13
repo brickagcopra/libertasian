@@ -11,13 +11,15 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   usePleadingTemplates,
   usePleadingTemplate,
   useGeneratePleading,
+  usePracticeAreas,
 } from '../../../features/pleadings/hooks/use-pleadings';
+import { SkillGuidance } from '../../../features/pleadings/components/skill-guidance';
 import { PLEADING_CATEGORY_LABELS } from '../../../features/pleadings/types';
 import type {
   PleadingTemplateListItem,
@@ -25,30 +27,46 @@ import type {
 } from '../../../features/pleadings/types';
 
 const CATEGORY_OPTIONS: { label: string; value: string }[] = [
-  { label: 'All', value: '' },
-  { label: 'Motion', value: 'motion' },
-  { label: 'Complaint', value: 'complaint' },
-  { label: 'Petition', value: 'petition' },
-  { label: 'Answer', value: 'answer' },
-  { label: 'Memo', value: 'memorandum' },
-  { label: 'Appeal', value: 'appeal' },
+  { label: 'All Types', value: '' },
+  ...Object.entries(PLEADING_CATEGORY_LABELS)
+    .filter(([value]) => value !== 'other')
+    .map(([value, label]) => ({ label, value })),
 ];
+
+/** The API requires 5+ characters of extra context when it is sent at all. */
+const MIN_CONTEXT_LENGTH = 5;
 
 export default function CreatePleadingScreen() {
   const generatePleading = useGeneratePleading();
+  const { area } = useLocalSearchParams<{ area?: string }>();
 
   // Step 1: Template selection
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
     null,
   );
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [practiceArea, setPracticeArea] = useState(
+    typeof area === 'string' ? area : '',
+  );
+  const [search, setSearch] = useState('');
 
   // Step 2: Form data
   const [inputData, setInputData] = useState<Record<string, string>>({});
   const [contextQuery, setContextQuery] = useState('');
 
+  const { data: catalog } = usePracticeAreas();
+  const areaOptions = [
+    { label: 'All Areas', value: '' },
+    ...(catalog?.areas ?? [])
+      .filter((a) => a.templateCount > 0)
+      .map((a) => ({ label: a.label, value: a.key })),
+  ];
   const { data: templatesResp, isLoading: isLoadingTemplates } =
-    usePleadingTemplates(categoryFilter || undefined);
+    usePleadingTemplates({
+      category: categoryFilter || undefined,
+      practiceArea: practiceArea || undefined,
+      q: search,
+    });
   const { data: templateDetailResp, isLoading: isLoadingDetail } =
     usePleadingTemplate(selectedTemplateId ?? '', !!selectedTemplateId);
 
@@ -91,7 +109,10 @@ export default function CreatePleadingScreen() {
       const result = await generatePleading.mutateAsync({
         templateId: selectedTemplateId,
         inputData,
-        contextQuery: contextQuery.trim() || undefined,
+        contextQuery:
+          contextQuery.trim().length >= MIN_CONTEXT_LENGTH
+            ? contextQuery.trim()
+            : undefined,
       });
       if (result?.id) {
         router.replace(`/workspace/pleadings/${result.id}`);
@@ -101,7 +122,7 @@ export default function CreatePleadingScreen() {
     } catch (err) {
       Alert.alert(
         'Error',
-        err instanceof Error ? err.message : 'Failed to generate pleading',
+        err instanceof Error ? err.message : 'Failed to generate draft',
       );
     }
   };
@@ -110,7 +131,7 @@ export default function CreatePleadingScreen() {
     <>
       <Stack.Screen
         options={{
-          title: isStep2 ? templateDetail?.name ?? 'Fill Details' : 'Select Template',
+          title: isStep2 ? templateDetail?.name ?? 'Fill Details' : 'Choose a Skill',
           headerLeft: isStep2
             ? () => (
                 <TouchableOpacity
@@ -171,6 +192,10 @@ export default function CreatePleadingScreen() {
                   )}
                 </View>
 
+                {templateDetail?.templateJson && (
+                  <SkillGuidance templateJson={templateDetail.templateJson} />
+                )}
+
                 {/* Dynamic Fields */}
                 {sections.map((section) => (
                   <SectionField
@@ -205,8 +230,8 @@ export default function CreatePleadingScreen() {
                 <View style={styles.infoCard}>
                   <Text style={styles.infoText}>
                     Fill in the required fields marked with *. The AI will
-                    generate a structured pleading based on the template and your
-                    inputs. Generation may take up to 60 seconds.
+                    generate a structured first draft based on the skill and your
+                    inputs for your review. Generation may take up to 60 seconds.
                   </Text>
                 </View>
               </>
@@ -218,29 +243,33 @@ export default function CreatePleadingScreen() {
             style={styles.scrollView}
             contentContainerStyle={styles.content}
           >
-            {/* Category Filter */}
-            <View style={styles.filterRow}>
-              {CATEGORY_OPTIONS.map((opt) => (
-                <TouchableOpacity
-                  key={opt.value}
-                  style={[
-                    styles.filterChip,
-                    categoryFilter === opt.value && styles.filterChipActive,
-                  ]}
-                  onPress={() => setCategoryFilter(opt.value)}
-                >
-                  <Text
-                    style={[
-                      styles.filterChipText,
-                      categoryFilter === opt.value &&
-                        styles.filterChipTextActive,
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            {/* Search */}
+            <View style={styles.searchBox}>
+              <Ionicons name="search" size={16} color="#9ca3af" />
+              <TextInput
+                style={styles.searchInput}
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search skills..."
+                placeholderTextColor="#9ca3af"
+                accessibilityLabel="Search drafting skills"
+                returnKeyType="search"
+                autoCorrect={false}
+              />
             </View>
+
+            <ChipRow
+              options={areaOptions}
+              value={practiceArea}
+              onChange={setPracticeArea}
+              testID="area-chips"
+            />
+            <ChipRow
+              options={CATEGORY_OPTIONS}
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              testID="category-chips"
+            />
 
             {/* Templates List */}
             {isLoadingTemplates ? (
@@ -255,7 +284,7 @@ export default function CreatePleadingScreen() {
                   color="#d1d5db"
                 />
                 <Text style={styles.emptyTemplatesText}>
-                  No templates found
+                  No skills match these filters
                 </Text>
               </View>
             ) : (
@@ -271,6 +300,44 @@ export default function CreatePleadingScreen() {
         )}
       </KeyboardAvoidingView>
     </>
+  );
+}
+
+function ChipRow({
+  options,
+  value,
+  onChange,
+  testID,
+}: {
+  options: { label: string; value: string }[];
+  value: string;
+  onChange: (v: string) => void;
+  testID?: string;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.chipScroll}
+      testID={testID}
+    >
+      {options.map((opt) => {
+        const active = value === opt.value;
+        return (
+          <TouchableOpacity
+            key={opt.value || 'all'}
+            style={[styles.filterChip, active && styles.filterChipActive]}
+            onPress={() => onChange(opt.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+          >
+            <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+              {opt.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </ScrollView>
   );
 }
 
@@ -427,11 +494,18 @@ const styles = StyleSheet.create({
   submitText: { fontSize: 16, fontWeight: '600', color: '#1a56db' },
   submitTextDisabled: { color: '#9ca3af' },
 
-  filterRow: {
+  chipScroll: { gap: 6, paddingRight: 8 },
+  searchBox: {
     flexDirection: 'row',
-    gap: 6,
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    paddingHorizontal: 12,
   },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 15, color: '#111827' },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,

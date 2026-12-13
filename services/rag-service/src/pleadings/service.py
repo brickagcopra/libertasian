@@ -62,10 +62,18 @@ async def generate_pleading(
             f"Additional context from user: {request.context_query}"
         )
 
+    authorities = _template_authorities(request.template_json)
+    authorities_text = (
+        "\n".join(f"- {a}" for a in authorities)
+        if authorities
+        else "(None specified by the template.)"
+    )
+
     user_prompt = USER_PROMPT_TEMPLATE.format(
         template_name=request.template_name,
         template_category=request.template_category,
         context=context_text,
+        authorities=authorities_text,
         input_data=input_data_text,
         category_instruction=category_instruction,
         additional_context=additional_context,
@@ -82,6 +90,12 @@ async def generate_pleading(
 
     # Step 5: Parse and validate
     pleading_data = _parse_pleading_response(raw_response)
+
+    # Output validation: a citation may only point at a passage this request
+    # actually retrieved. Fabricated IDs are dropped before anything is
+    # persisted (CLAUDE.md "Filter generated section IDs before persisting").
+    retrieved = _retrieved_ids(passages)
+    pleading_data = _filter_citations(pleading_data, retrieved)
 
     confidence = _compute_confidence(pleading_data, passages)
 
@@ -133,10 +147,83 @@ def _build_search_query(request: PleadingGenerationRequest) -> str:
         if isinstance(value, str) and value.strip():
             parts.append(value.strip())
 
+    # Controlling law named by the template steers retrieval toward the right
+    # codal/rule passages even when counsel leaves the legal basis blank.
+    parts.extend(_template_authorities(request.template_json)[:3])
+
     if not parts:
         parts.append(f"{request.template_category} {request.template_name}")
 
     return " ".join(parts)[:500]
+
+
+def _template_authorities(template_json: Any) -> list[str]:
+    """Return the template's controlling-law list (strings only)."""
+    if not isinstance(template_json, dict):
+        return []
+    raw = template_json.get("authorities")
+    if not isinstance(raw, list):
+        return []
+    return [a.strip() for a in raw if isinstance(a, str) and a.strip()]
+
+
+def _retrieved_ids(passages: list[Any]) -> dict[str, set[str]]:
+    """Map each retrieved document ID to the section IDs retrieved from it."""
+    ids: dict[str, set[str]] = {}
+    for p in passages:
+        doc_id = getattr(p, "document_id", None)
+        if not isinstance(doc_id, str) or not doc_id:
+            continue
+        sections = ids.setdefault(doc_id, set())
+        section_id = getattr(p, "section_id", None)
+        if isinstance(section_id, str) and section_id:
+            sections.add(section_id)
+    return ids
+
+
+def _validate_citation(
+    citation: Any,
+    retrieved: dict[str, set[str]],
+) -> dict[str, Any] | None:
+    """Keep a citation only if its source was retrieved.
+
+    A section ID not retrieved from that document is cleared rather than kept,
+    so the citation still points at the (real) document but never at a
+    fabricated section.
+    """
+    if not isinstance(citation, dict):
+        return None
+    source_id = citation.get("source_id")
+    if not isinstance(source_id, str) or source_id not in retrieved:
+        return None
+    section_id = citation.get("section_id")
+    if not (isinstance(section_id, str) and section_id in retrieved[source_id]):
+        section_id = None
+    return {**citation, "section_id": section_id}
+
+
+def _filter_citations(
+    pleading_data: dict[str, Any],
+    retrieved: dict[str, set[str]],
+) -> dict[str, Any]:
+    """Drop citations whose source was not in the retrieved passage set."""
+
+    def keep(citations: Any) -> list[dict[str, Any]]:
+        if not isinstance(citations, list):
+            return []
+        valid = (_validate_citation(c, retrieved) for c in citations)
+        return [c for c in valid if c is not None]
+
+    sections = [
+        {**s, "citations": keep(s.get("citations"))}
+        for s in pleading_data.get("sections", [])
+        if isinstance(s, dict)
+    ]
+    return {
+        **pleading_data,
+        "sections": sections,
+        "all_citations": keep(pleading_data.get("all_citations")),
+    }
 
 
 def _format_input_data(

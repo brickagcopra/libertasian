@@ -7,22 +7,36 @@
  * Section inputType values: text, textarea, select, date, party_list
  */
 
+export interface PleadingTemplateSectionSeed {
+  key: string;
+  label: string;
+  description: string;
+  required: boolean;
+  /** text, textarea, select, date, party_list */
+  inputType: string;
+  options?: string[];
+}
+
 export interface PleadingTemplateSeed {
   name: string;
   slug: string;
+  /** One of TEMPLATE_CATEGORIES in src/modules/pleadings/practice-areas.ts */
   category: string;
+  /** One of PRACTICE_AREA_KEYS; the original seven are 'litigation'. */
+  practiceArea?: string;
   court?: string;
   description: string;
   templateJson: {
-    sections: {
-      key: string;
-      label: string;
-      description: string;
-      required: boolean;
-      inputType: string;
-      options?: string[];
-    }[];
+    sections: PleadingTemplateSectionSeed[];
     outputFormat: string;
+    /**
+     * Controlling Philippine law the draft should rest on (statute, rule or
+     * issuance names). Used as a retrieval hint and listed in the prompt —
+     * never quoted as authority without a retrieved passage.
+     */
+    authorities?: string[];
+    /** Verify-before-filing checklist shown to counsel with the draft. */
+    verifyChecklist?: string[];
   };
 }
 
@@ -31,6 +45,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Motion to Dismiss',
     slug: 'motion-to-dismiss',
     category: 'motion',
+    practiceArea: 'litigation',
     description:
       'A motion filed by the defendant seeking dismissal of the complaint on grounds enumerated under the Rules of Court (e.g., lack of jurisdiction, failure to state a cause of action, prescription).',
     templateJson: {
@@ -102,6 +117,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Motion for Reconsideration',
     slug: 'motion-for-reconsideration',
     category: 'motion',
+    practiceArea: 'litigation',
     description:
       'A motion seeking reconsideration of a court order or decision, arguing that the court erred in fact or in law.',
     templateJson: {
@@ -163,6 +179,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Complaint for Sum of Money',
     slug: 'complaint-sum-of-money',
     category: 'complaint',
+    practiceArea: 'litigation',
     description:
       'A complaint for collection of a sum of money, typically for unpaid debts, loans, or obligations.',
     templateJson: {
@@ -231,6 +248,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Petition for Certiorari',
     slug: 'petition-for-certiorari',
     category: 'petition',
+    practiceArea: 'litigation',
     court: 'Court of Appeals / Supreme Court',
     description:
       'A special civil action under Rule 65 of the Rules of Court to annul or modify proceedings of a tribunal, board, or officer exercising judicial or quasi-judicial functions with grave abuse of discretion.',
@@ -300,6 +318,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Answer with Affirmative Defenses',
     slug: 'answer-with-affirmative-defenses',
     category: 'answer',
+    practiceArea: 'litigation',
     description:
       'An answer to a complaint that includes specific denials and affirmative defenses under the Rules of Court.',
     templateJson: {
@@ -361,6 +380,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Memorandum of Authorities',
     slug: 'memorandum-of-authorities',
     category: 'memorandum',
+    practiceArea: 'litigation',
     description:
       'A written argument submitted to the court citing legal authorities (cases, statutes, rules) in support of a party\'s position on a legal issue.',
     templateJson: {
@@ -415,6 +435,7 @@ export const pleadingTemplates: PleadingTemplateSeed[] = [
     name: 'Notice of Appeal',
     slug: 'notice-of-appeal',
     category: 'appeal',
+    practiceArea: 'litigation',
     description:
       'A notice filed with the trial court indicating the intent to appeal the judgment or final order to a higher court.',
     templateJson: {

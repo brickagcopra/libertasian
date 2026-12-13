@@ -1,40 +1,58 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
   usePleadingTemplates,
   usePleadingTemplate,
   useGeneratePleading,
+  usePracticeAreas,
 } from '../hooks/use-pleadings';
 import { PLEADING_CATEGORY_LABELS } from '../types';
-import type { PleadingTemplateSection } from '../types';
+import type { PleadingTemplateJson, PleadingTemplateSection } from '../types';
 
 interface GeneratePleadingDialogProps {
   open: boolean;
   onClose: () => void;
   matters?: { id: string; title: string }[];
+  /** Pre-select a practice area (e.g. when opened from the skill library). */
+  initialPracticeArea?: string;
 }
 
 export function GeneratePleadingDialog({
   open,
   onClose,
   matters,
+  initialPracticeArea,
 }: GeneratePleadingDialogProps) {
   const router = useRouter();
   const generatePleading = useGeneratePleading();
 
   const [step, setStep] = useState<'template' | 'form'>('template');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [practiceArea, setPracticeArea] = useState(initialPracticeArea ?? '');
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (open) setPracticeArea(initialPracticeArea ?? '');
+  }, [open, initialPracticeArea]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [contextQuery, setContextQuery] = useState('');
   const [matterId, setMatterId] = useState('');
 
+  const { data: practiceAreas } = usePracticeAreas({ enabled: open });
   const { data: templatesData, isLoading: templatesLoading } = usePleadingTemplates(
-    categoryFilter || undefined,
+    {
+      category: categoryFilter || undefined,
+      practiceArea: practiceArea || undefined,
+      q: search,
+    },
+    { enabled: open },
   );
+  const areaLabel = (key: string) =>
+    practiceAreas?.areas.find((a) => a.key === key)?.label ?? key;
   const templates = templatesData?.data ?? [];
 
   const { data: selectedTemplate } = usePleadingTemplate(selectedTemplateId);
@@ -91,6 +109,7 @@ export function GeneratePleadingDialog({
     setContextQuery('');
     setMatterId('');
     setCategoryFilter('');
+    setSearch('');
     generatePleading.reset();
   }, [generatePleading, onClose]);
 
@@ -109,18 +128,46 @@ export function GeneratePleadingDialog({
           /* Step 1: Template Selection */
           <>
             <h2 className="text-lg font-semibold text-gray-900">
-              Select Pleading Template
+              Choose a Drafting Skill
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-              Choose a template to get started with AI-assisted pleading
-              drafting.
+              Philippine pleadings, contracts, affidavits, letters, opinions and
+              regulatory filings, organized by practice area.
             </p>
 
-            {/* Category filter */}
-            <div className="mt-4">
+            {/* Filters */}
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search skills..."
+                aria-label="Search drafting skills"
+                className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none sm:col-span-3"
+              />
+              <select
+                value={practiceArea}
+                onChange={(e) => setPracticeArea(e.target.value)}
+                aria-label="Practice area"
+                className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gray-500 focus:outline-none sm:col-span-2"
+              >
+                <option value="">All Practice Areas</option>
+                {(practiceAreas?.groups ?? []).map((group) => (
+                  <optgroup key={group.key} label={group.label}>
+                    {practiceAreas?.areas
+                      .filter((a) => a.group === group.key)
+                      .map((a) => (
+                        <option key={a.key} value={a.key}>
+                          {a.label} ({a.templateCount})
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Document type"
                 className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
               >
                 <option value="">All Categories</option>
@@ -148,7 +195,7 @@ export function GeneratePleadingDialog({
 
             {!templatesLoading && templates.length === 0 && (
               <div className="mt-4 rounded-md border-2 border-dashed p-6 text-center text-sm text-gray-500">
-                No templates found for this category.
+                No drafting skills match these filters.
               </div>
             )}
 
@@ -175,6 +222,11 @@ export function GeneratePleadingDialog({
                           {PLEADING_CATEGORY_LABELS[template.category] ??
                             template.category}
                         </span>
+                        {!practiceArea && template.practiceArea && (
+                          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">
+                            {areaLabel(template.practiceArea)}
+                          </span>
+                        )}
                         {template.court && (
                           <span className="text-xs text-gray-400">
                             {template.court}
@@ -211,12 +263,17 @@ export function GeneratePleadingDialog({
                 &larr; Back
               </button>
               <h2 className="text-lg font-semibold text-gray-900">
-                {selectedTemplate?.name ?? 'Pleading Details'}
+                {selectedTemplate?.name ?? 'Draft Details'}
               </h2>
             </div>
             <p className="mt-1 text-sm text-gray-500">
-              Fill in the details below to generate your pleading.
+              Fill in the details below to generate a first draft for your
+              review.
             </p>
+
+            {selectedTemplate?.templateJson && (
+              <SkillGuidance templateJson={selectedTemplate.templateJson} />
+            )}
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {/* Dynamic template fields */}
@@ -306,7 +363,7 @@ export function GeneratePleadingDialog({
                 >
                   {generatePleading.isPending
                     ? 'Generating...'
-                    : 'Generate Pleading'}
+                    : 'Generate Draft'}
                 </button>
               </div>
             </form>
@@ -314,6 +371,60 @@ export function GeneratePleadingDialog({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The skill's controlling law and its verify-before-filing checklist, shown
+ * before generation so counsel knows what the draft rests on.
+ */
+export function SkillGuidance({
+  templateJson,
+  defaultOpen = false,
+}: {
+  templateJson: PleadingTemplateJson;
+  defaultOpen?: boolean;
+}) {
+  const authorities = templateJson.authorities ?? [];
+  const checklist = templateJson.verifyChecklist ?? [];
+  if (authorities.length === 0 && checklist.length === 0) return null;
+
+  return (
+    <details
+      className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm"
+      open={defaultOpen}
+    >
+      <summary className="cursor-pointer font-medium text-amber-900">
+        Controlling law &amp; verify-before-filing checklist
+      </summary>
+      {authorities.length > 0 && (
+        <div className="mt-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+            Controlling law
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-amber-900">
+            {authorities.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {checklist.length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+            Verify before filing or signing
+          </p>
+          <ul className="mt-1 space-y-1 text-amber-900">
+            {checklist.map((item) => (
+              <li key={item} className="flex gap-2">
+                <span aria-hidden>☐</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </details>
   );
 }
 

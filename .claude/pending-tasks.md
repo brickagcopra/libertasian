@@ -1,5 +1,12 @@
 # Pending Tasks
 
+## Drafting skills across 15 PH practice areas (branch feature/drafting-skills-practice-areas, 2026-12-12)
+- [ ] Verify locally once Docker is up: throwaway DB → `migrate deploy` → `seed:pleading-templates` (expect 185 created, 7 updated); then generate one draft per new category against the rag service.
+- [ ] Open PR, merge, deploy: prod needs `migrate deploy` + `pnpm --filter api seed:pleading-templates` + rebuild api/web/rag-service. Mobile half ships with the next store build.
+- [ ] Attorney review of template content before marketing it. Agents flagged items to spot-check: Labor Code renumbered articles (DA 1 s.2015); SK officials' election-contest forum; RCC section pinpoints; all "confirm current" checklist items (DMW-SEC vs POEA-SEC 2010, RA 12009 / RA 11966 IRR periods, NPC circulars, PCC thresholds, BIR RRs/RMOs).
+- [ ] Inline `[SOURCE_ID§SECTION]` markers in generated content are not yet validated (only the structured citation lists are filtered).
+- [ ] Possible follow-ups: per-area entitlement/pricing (the reference site sells per area); DOCX export of drafts; more skills per area (reference has ~30/area, we have 10–17).
+
 ## LLM provider cost review (investigated 2026-12-11, no code yet)
 - Cheaper Inference (Keak AI): rejected for now. "Free" models are unidentified with no benchmarks; default terms retain prompts and allow "improve the Services"/dataset use; no SLA, $100 liability cap. Discounts 15–60% (gpt-5.6-luna $0.080/$0.481 vs our gpt-6-luna direct $0.10/$0.50); ZDR costs more. Savings ≈ $10–25/mo at current volume.
 - [ ] OpenAI Flex for background jobs (`service_tier="flex"`, 50% off). Candidates: Celery ingestion digest/doctrine/classification, derivative MCQ/essay/flashcard/outline/doctrine, bar-exam answers, non-`on_demand` case digests. Keep default tier for /answer, deep research, apps/api sync + BullMQ user jobs, `on_demand` digests.

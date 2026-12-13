@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   RefreshControl,
+  ScrollView,
 } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,12 +29,9 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
 
 const CATEGORY_OPTIONS: { label: string; value: string }[] = [
   { label: 'All Types', value: '' },
-  { label: 'Motion', value: 'motion' },
-  { label: 'Complaint', value: 'complaint' },
-  { label: 'Petition', value: 'petition' },
-  { label: 'Answer', value: 'answer' },
-  { label: 'Memorandum', value: 'memorandum' },
-  { label: 'Appeal', value: 'appeal' },
+  ...Object.entries(PLEADING_CATEGORY_LABELS)
+    .filter(([value]) => value !== 'other')
+    .map(([value, label]) => ({ label, value })),
 ];
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -50,6 +48,13 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
   answer: { bg: '#d1fae5', text: '#065f46' },
   memorandum: { bg: '#fef3c7', text: '#92400e' },
   appeal: { bg: '#ede9fe', text: '#5b21b6' },
+  contract: { bg: '#ccfbf1', text: '#115e59' },
+  affidavit: { bg: '#fee2e2', text: '#991b1b' },
+  letter: { bg: '#e0f2fe', text: '#075985' },
+  opinion: { bg: '#fef9c3', text: '#854d0e' },
+  corporate_document: { bg: '#f3e8ff', text: '#6b21a8' },
+  regulatory_filing: { bg: '#ffedd5', text: '#9a3412' },
+  policy: { bg: '#ecfccb', text: '#3f6212' },
   other: { bg: '#f3f4f6', text: '#6b7280' },
 };
 
@@ -126,7 +131,7 @@ function PleadingCard({
       {item.status === 'generating' && (
         <View style={styles.generatingRow}>
           <ActivityIndicator size="small" color="#1a56db" />
-          <Text style={styles.generatingText}>Generating pleading...</Text>
+          <Text style={styles.generatingText}>Generating draft...</Text>
         </View>
       )}
     </TouchableOpacity>
@@ -147,8 +152,8 @@ export default function PleadingsListScreen() {
   const handleDelete = useCallback(
     (id: string) => {
       Alert.alert(
-        'Delete Pleading',
-        'Are you sure you want to delete this pleading?',
+        'Delete Draft',
+        'Are you sure you want to delete this draft?',
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -180,7 +185,7 @@ export default function PleadingsListScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Pleadings',
+          title: 'Drafting Skills',
           headerRight: () => (
             <TouchableOpacity
               onPress={() =>
@@ -194,6 +199,24 @@ export default function PleadingsListScreen() {
         }}
       />
       <View style={styles.container}>
+        {/* Skill library entry */}
+        <TouchableOpacity
+          style={styles.libraryCard}
+          onPress={() => router.push('/workspace/pleadings/library')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Browse the skill library by practice area"
+        >
+          <Ionicons name="library-outline" size={22} color="#1a56db" />
+          <View style={styles.libraryBody}>
+            <Text style={styles.libraryTitle}>Skill Library</Text>
+            <Text style={styles.libraryText}>
+              Browse drafting skills across 15 Philippine practice areas
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
+        </TouchableOpacity>
+
         {/* Status Filter */}
         <View style={styles.filterRow}>
           {STATUS_OPTIONS.map((opt) => (
@@ -218,7 +241,12 @@ export default function PleadingsListScreen() {
         </View>
 
         {/* Category Filter */}
-        <View style={styles.filterRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScrollView}
+          contentContainerStyle={styles.chipScroll}
+        >
           {CATEGORY_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.value}
@@ -238,7 +266,7 @@ export default function PleadingsListScreen() {
               </Text>
             </TouchableOpacity>
           ))}
-        </View>
+        </ScrollView>
 
         {/* List */}
         {isLoading ? (
@@ -248,9 +276,10 @@ export default function PleadingsListScreen() {
         ) : pleadings.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="create-outline" size={48} color="#d1d5db" />
-            <Text style={styles.emptyTitle}>No pleadings yet</Text>
+            <Text style={styles.emptyTitle}>No drafts yet</Text>
             <Text style={styles.emptyText}>
-              Generate court-ready pleadings from templates with AI assistance
+              Draft Philippine pleadings, contracts and filings with AI
+              assistance, across 15 practice areas
             </Text>
             <TouchableOpacity
               style={styles.emptyButton}
@@ -258,7 +287,7 @@ export default function PleadingsListScreen() {
                 router.push('/workspace/pleadings/create')
               }
             >
-              <Text style={styles.emptyButtonText}>New Pleading</Text>
+              <Text style={styles.emptyButtonText}>New Draft</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -284,7 +313,24 @@ export default function PleadingsListScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f3f4f6' },
   loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  libraryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    margin: 12,
+    marginBottom: 4,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  libraryBody: { flex: 1, gap: 2 },
+  libraryTitle: { fontSize: 15, fontWeight: '600', color: '#1e3a8a' },
+  libraryText: { fontSize: 12, color: '#1e40af' },
 
+  chipScrollView: { flexGrow: 0 },
+  chipScroll: { paddingHorizontal: 12, paddingVertical: 4, gap: 6 },
   filterRow: {
     flexDirection: 'row',
     paddingHorizontal: 12,
