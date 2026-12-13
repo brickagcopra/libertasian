@@ -1,6 +1,6 @@
 # Completed Tasks
 
-## 2026-12-12 — Drafting skills across 15 PH practice areas (branch feature/drafting-skills-practice-areas, not yet merged)
+## 2026-12-12 — Drafting skills across 15 PH practice areas (PR #574, merged e7c2ef65, deployed 2026-12-13 02:22Z)
 - [x] Reviewed legalskills-ai.pages.dev (US prompt library: 22 areas, a 5-step framing/authority/inputs/draft/verify method). Only the concept was reused; skills are behind a paywall and none of their content was copied.
 - [x] Built on the existing pleadings pipeline (template → BullMQ → rag `/pleadings/generate`). Migration `20261212120000_add_pleading_template_practice_area` (`practice_area` VARCHAR(50) DEFAULT 'litigation' + index). Catalog = `apps/api/src/modules/pleadings/practice-areas.ts` (15 areas in 3 groups, 14 categories incl. contract/affidavit/letter/opinion/corporate_document/regulatory_filing/policy).
 - [x] 192 templates (7 original + 185 new) in `apps/api/prisma/seeds/practice-skills/*.ts`, each with `authorities` (controlling PH law) + `verifyChecklist`. Uncertain issuance numbers were deliberately put in checklists as "confirm current …" rather than cited. `seed:pleading-templates` validates the catalog first, then upserts.
@@ -9,6 +9,7 @@
 - [x] Web: "Drafting Skills" page with Skill Library grid → dialog pre-filtered by area, search, area/type filters, controlling-law + checklist panel (form and detail). Fixed "View source" links never rendering (citations are stored snake_case `source_id`).
 - [x] Mobile: Skill Library screen (`/workspace/pleadings/library`), create screen area param + search + scrollable area/type chips + guidance panel, detail shows checklist; context under 5 chars no longer 400s.
 - [x] Tests: API pleadings 34/34 (incl. catalog validity + ≥8 skills per area), rag pleading+prompts 57/57, web pleadings/workspace 84/84, mobile pleadings 16/16; tsc clean for api/mobile, no new web tsc errors.
+- [x] Deployed: api/web/rag-service rebuilt; migration 20261212120000 applied (was the only pending one); seed run from an esbuild bundle of `prisma/seed-pleading-templates.ts` (prod image has no ts-node) in a one-off api container → 192 created, 0 updated. Prod had NO pleading templates before (the original 7 were never seeded there). nginx reloaded; smoke: home 200, bad login 401, /api/v1/pleadings/practice-areas 401 unauth, 15 areas populated in pleading_templates, no errors in api/rag logs. CI 21/21 (first run caught 5 stale mobile screen-test mocks, fixed in 65770b11).
 
 ## 2026-12-11 — Library filters/sections, real streak, web subject chips (PR #571)
 - [x] Mobile Library: chips All/Jurisprudence/SC Issuances/Statutes/Rules/Bar Q&A send concrete document types (old chips sent classes with zero rows); court chips send stored display text (old `SUPREME_COURT` keys matched nothing); title search sends `search` (old `query` key was rejected by the API); published only; bar subjects with documents only; paid groups hidden for preview-only accounts; "Pack of the week" sample banner removed. Hub tiles for Jurisprudence + SC Issuances.
