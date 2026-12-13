@@ -2,7 +2,7 @@ import { IsIn, IsString, IsUUID } from 'class-validator';
 
 export class CreateExportDto {
   @IsString()
-  @IsIn(['digest', 'memo', 'note'])
+  @IsIn(['digest', 'memo', 'note', 'pleading'])
   contentType!: string;
 
   @IsUUID()

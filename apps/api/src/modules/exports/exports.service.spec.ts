@@ -132,6 +132,9 @@ describe('ExportsService', () => {
             note: {
               findUnique: jest.fn(),
             },
+            pleading: {
+              findUnique: jest.fn(),
+            },
             forTenant: jest.fn(),
           },
         },
@@ -168,6 +171,14 @@ describe('ExportsService', () => {
             generateNoteDocx: jest.fn().mockResolvedValue({
               buffer: Buffer.from('docx-data'),
               filename: 'Research-Notes-note.docx',
+            }),
+            generateDraftPdf: jest.fn().mockResolvedValue({
+              buffer: Buffer.from('pdf-data'),
+              filename: 'Notice-to-Explain-draft.pdf',
+            }),
+            generateDraftDocx: jest.fn().mockResolvedValue({
+              buffer: Buffer.from('docx-data'),
+              filename: 'Notice-to-Explain-draft.docx',
             }),
           },
         },
@@ -681,6 +692,97 @@ describe('ExportsService', () => {
 
       await expect(
         service.createExport('memo', 'missing', 'pdf', userId, orgId, ip),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // =========================================================================
+  // fetchContent — draft (pleading) access control and mapping
+  // =========================================================================
+
+  describe('fetchContent — draft access control', () => {
+    const mockPleading = {
+      id: 'pleading-1',
+      userId,
+      organizationId: orgId,
+      status: 'completed',
+      inputData: { court: 'NLRC', parties_complainant: 'Juan' },
+      generatedOutput: {
+        title: 'Notice to Explain',
+        sections: [{ key: 'body', heading: 'Charges', content: 'You are directed to explain.' }],
+      },
+      citationsJson: [{ source_id: 'doc-1', text: 'Labor Code, Art. 297' }],
+      updatedAt: new Date('2026-12-13T00:00:00Z'),
+      template: {
+        name: 'Notice to Explain',
+        category: 'letter',
+        templateJson: {
+          sections: [{ key: 'parties_complainant', label: 'Complainant', inputType: 'party_list' }],
+          authorities: ['Labor Code, Art. 297', 42],
+          verifyChecklist: ['Give at least five calendar days'],
+        },
+      },
+      matter: { title: 'HR-2026-01' },
+    };
+
+    it('maps the completed draft into DOCX export data', async () => {
+      (prisma.pleading.findUnique as jest.Mock).mockResolvedValueOnce(mockPleading);
+      (prisma.exportJob.create as jest.Mock).mockResolvedValueOnce(mockExportJob);
+      (prisma.exportJob.update as jest.Mock).mockResolvedValueOnce(mockCompletedJob);
+
+      await service.createExport('pleading', 'pleading-1', 'docx', userId, orgId, ip);
+
+      expect(generator.generateDraftDocx).toHaveBeenCalledWith(
+        expect.objectContaining({
+          templateName: 'Notice to Explain',
+          category: 'letter',
+          title: 'Notice to Explain',
+          authorities: ['Labor Code, Art. 297'],
+          verifyChecklist: ['Give at least five calendar days'],
+          templateSections: [{ key: 'parties_complainant', label: 'Complainant', inputType: 'party_list' }],
+          sections: [{ key: 'body', heading: 'Charges', content: 'You are directed to explain.' }],
+          citations: [{ text: 'Labor Code, Art. 297' }],
+          matterTitle: 'HR-2026-01',
+        }),
+      );
+      expect(generator.generateDraftPdf).not.toHaveBeenCalled();
+    });
+
+    it('uses the PDF renderer for pdf', async () => {
+      (prisma.pleading.findUnique as jest.Mock).mockResolvedValueOnce(mockPleading);
+      (prisma.exportJob.create as jest.Mock).mockResolvedValueOnce(mockExportJob);
+      (prisma.exportJob.update as jest.Mock).mockResolvedValueOnce(mockCompletedJob);
+
+      await service.createExport('pleading', 'pleading-1', 'pdf', userId, orgId, ip);
+      expect(generator.generateDraftPdf).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another org', { organizationId: 'other-org' }],
+      ['another user in the same org', { userId: 'other-user' }],
+    ])('refuses a draft owned by %s', async (_label, override) => {
+      (prisma.pleading.findUnique as jest.Mock).mockResolvedValueOnce({ ...mockPleading, ...override });
+      await expect(
+        service.createExport('pleading', 'pleading-1', 'pdf', userId, orgId, ip),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.exportJob.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a draft that is still generating', async () => {
+      (prisma.pleading.findUnique as jest.Mock).mockResolvedValueOnce({
+        ...mockPleading,
+        status: 'generating',
+        generatedOutput: null,
+      });
+      await expect(
+        service.createExport('pleading', 'pleading-1', 'docx', userId, orgId, ip),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('404s a missing draft', async () => {
+      (prisma.pleading.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      await expect(
+        service.createExport('pleading', 'missing', 'docx', userId, orgId, ip),
       ).rejects.toThrow(NotFoundException);
     });
   });

@@ -1,6 +1,7 @@
 export type ExportFormat = 'pdf' | 'docx';
 
-export type ExportContentType = 'digest' | 'memo' | 'note';
+/** 'pleading' = a drafting-skill draft (exported in Philippine court/instrument format). */
+export type ExportContentType = 'digest' | 'memo' | 'note' | 'pleading';
 
 export type ExportStatus = 'pending' | 'processing' | 'completed' | 'failed';
 

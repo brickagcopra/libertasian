@@ -12,9 +12,12 @@ import { S3Service } from '../uploads/s3.service';
 import {
   ExportGeneratorService,
   DigestExportData,
+  DraftExportData,
   MemoExportData,
   NoteExportData,
 } from './export-generator.service';
+
+type ExportData = DigestExportData | MemoExportData | NoteExportData | DraftExportData;
 
 const MIME_TYPES: Record<string, string> = {
   pdf: 'application/pdf',
@@ -208,7 +211,7 @@ export class ExportsService {
     contentId: string,
     userId: string,
     organizationId: string,
-  ): Promise<DigestExportData | MemoExportData | NoteExportData> {
+  ): Promise<ExportData> {
     switch (contentType) {
       case 'digest':
         return this.fetchDigest(contentId, userId, organizationId);
@@ -216,6 +219,8 @@ export class ExportsService {
         return this.fetchMemo(contentId, userId, organizationId);
       case 'note':
         return this.fetchNote(contentId, userId, organizationId);
+      case 'pleading':
+        return this.fetchPleading(contentId, userId, organizationId);
       default:
         throw new BadRequestException(`Unsupported content type: ${contentType}`);
     }
@@ -318,6 +323,64 @@ export class ExportsService {
   // Private: access check (mirrors study-export pattern)
   // =========================================================================
 
+  /**
+   * A generated draft (drafting skill). Drafts are private to their author
+   * within the org — the same rule PleadingsService.findById applies.
+   */
+  private async fetchPleading(
+    id: string,
+    userId: string,
+    organizationId: string,
+  ): Promise<DraftExportData> {
+    const pleading = await this.prisma.pleading.findUnique({
+      where: { id },
+      include: {
+        template: { select: { name: true, category: true, templateJson: true } },
+        matter: { select: { title: true } },
+      },
+    });
+    if (!pleading) throw new NotFoundException('Draft not found');
+    if (pleading.organizationId !== organizationId || pleading.userId !== userId) {
+      throw new ForbiddenException('You do not have access to this draft');
+    }
+    if (pleading.status !== 'completed' || !pleading.generatedOutput) {
+      throw new BadRequestException('Draft is not ready for export (still generating)');
+    }
+
+    const output = asRecord(pleading.generatedOutput);
+    const templateJson = asRecord(pleading.template.templateJson);
+    const strings = (v: unknown): string[] =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+    return {
+      templateName: pleading.template.name,
+      category: pleading.template.category,
+      templateSections: (Array.isArray(templateJson['sections']) ? templateJson['sections'] : [])
+        .map(asRecord)
+        .map((s) => ({
+          key: String(s['key'] ?? ''),
+          label: String(s['label'] ?? ''),
+          inputType: String(s['inputType'] ?? 'text'),
+        })),
+      authorities: strings(templateJson['authorities']),
+      verifyChecklist: strings(templateJson['verifyChecklist']),
+      inputData: asRecord(pleading.inputData),
+      title: typeof output['title'] === 'string' ? output['title'] : pleading.template.name,
+      sections: (Array.isArray(output['sections']) ? output['sections'] : [])
+        .map(asRecord)
+        .map((s) => ({
+          key: String(s['key'] ?? ''),
+          heading: String(s['heading'] ?? ''),
+          content: String(s['content'] ?? ''),
+        })),
+      citations: (Array.isArray(pleading.citationsJson) ? pleading.citationsJson : [])
+        .map(asRecord)
+        .map((c) => ({ text: String(c['text'] ?? '') })),
+      matterTitle: pleading.matter?.title ?? null,
+      generatedAt: pleading.updatedAt,
+    };
+  }
+
   private assertAccess(
     entity: { userId: string | null; organizationId: string | null; visibility: string },
     userId: string,
@@ -337,7 +400,7 @@ export class ExportsService {
   private async generate(
     contentType: string,
     format: string,
-    data: DigestExportData | MemoExportData | NoteExportData,
+    data: ExportData,
   ): Promise<{ buffer: Buffer; filename: string }> {
     switch (contentType) {
       case 'digest':
@@ -352,8 +415,18 @@ export class ExportsService {
         return format === 'docx'
           ? this.generator.generateNoteDocx(data as NoteExportData)
           : this.generator.generateNotePdf(data as NoteExportData);
+      case 'pleading':
+        return format === 'docx'
+          ? this.generator.generateDraftDocx(data as DraftExportData)
+          : this.generator.generateDraftPdf(data as DraftExportData);
       default:
         throw new BadRequestException(`Unsupported content type: ${contentType}`);
     }
   }
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
