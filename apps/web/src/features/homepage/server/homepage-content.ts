@@ -82,6 +82,15 @@ export const businessInfo = {
     storePlans: ['Edu', 'Pro'],
     invoicedPlans: ['Team', 'Enterprise'],
     googlePlayMethods: ['credit and debit cards', 'GCash', 'PayMaya', 'ShopeePay', 'PayPal'],
+    /**
+     * Paying on libertasian.com itself. A PH payment gateway application is
+     * under review (2026-12-20); until it is approved and WEB_CHECKOUT_ENABLED
+     * is turned on, the site says plainly that web payments are not open yet.
+     */
+    webPayments: {
+      available: false,
+      methods: ['credit and debit cards', 'GCash', 'Maya'],
+    },
     appleRefundUrl: 'https://reportaproblem.apple.com',
     cancelIos: 'Settings → your name → Subscriptions on your iPhone or iPad',
     cancelAndroid: 'Google Play → profile icon → Payments & subscriptions → Subscriptions',
