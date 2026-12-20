@@ -463,6 +463,18 @@ function BillingTerms() {
           </dd>
         </div>
 
+        {!businessInfo.billing.webPayments.available && (
+          <div>
+            <dt className="font-medium text-warm-ink">Paying on the website</dt>
+            <dd className="mt-1">
+              We are setting up payment on libertasian.com by{' '}
+              {businessInfo.billing.webPayments.methods.slice(0, -1).join(', ')} or{' '}
+              {businessInfo.billing.webPayments.methods[businessInfo.billing.webPayments.methods.length - 1]}.
+              It is not open yet. Until it is, subscribe in the app as described above.
+            </dd>
+          </div>
+        )}
+
         <div>
           <dt className="font-medium text-warm-ink">Service delivery</dt>
           <dd className="mt-1">

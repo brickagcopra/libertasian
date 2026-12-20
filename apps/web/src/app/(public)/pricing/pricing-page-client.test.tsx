@@ -253,6 +253,25 @@ describe('PricingPageClient', () => {
     expect(screen.getByText('Get Started Free')).toBeInTheDocument();
   });
 
+  it('says website payments are not open yet while web checkout is off', () => {
+    vi.mocked(usePlans).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isSuccess: false,
+      isError: false,
+    } as ReturnType<typeof usePlans>);
+
+    const Wrapper = createWrapper();
+    render(
+      <Wrapper>
+        <PricingPageClient dynamicEnabled={false} fetchError={false} />
+      </Wrapper>,
+    );
+
+    expect(screen.getByText('Paying on the website')).toBeInTheDocument();
+    expect(screen.getByText(/It is not open yet\./)).toBeInTheDocument();
+  });
+
   it('renders static fallback when fetchError=true and no plans', () => {
     vi.mocked(usePlans).mockReturnValue({
       data: undefined,
