@@ -462,11 +462,11 @@ export default function AdminHomepagePage() {
                 <div key={field.id} className="flex items-end gap-2">
                   <div className="flex-1">
                     <Label>Value</Label>
-                    <Input {...register(`stats.items.${idx}.value`)} placeholder="90,000+" />
+                    <Input {...register(`stats.items.${idx}.value`)} placeholder="47,000+" />
                   </div>
                   <div className="flex-1">
                     <Label>Label</Label>
-                    <Input {...register(`stats.items.${idx}.label`)} placeholder="Cases targeted" />
+                    <Input {...register(`stats.items.${idx}.label`)} placeholder="SC decisions" />
                   </div>
                   <Button
                     type="button"
