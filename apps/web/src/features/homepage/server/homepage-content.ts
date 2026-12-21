@@ -277,7 +277,7 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
       headlineTop: 'LAW YOU CAN,',
       headlineBottom: 'ACTUALLY READ!',
       speechBubble:
-        'Over 90,000 cases targeted and 1,500+ bar exam questions — written for Filipino law students and lawyers.',
+        'Over 47,000 Supreme Court decisions and 1,500+ bar exam questions — written for Filipino law students and lawyers.',
       body:
         'LIBERTASIAN is a friendly legal research library built for Filipino law students and practitioners. Plain-language digests, codals, and bar drills — in one place.',
       primaryCta: { text: 'Start reading — free →', href: '/auth/callback?mode=register' },
@@ -302,7 +302,8 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
     // claimed 72 years we have never held. A range is a claim like any other:
     // state the years the corpus actually covers.
     items: [
-      { value: '90,000+', label: 'Cases targeted' },
+      // Measured 2026-12-20: 47,507 published decisions in legal_documents.
+      { value: '47,000+', label: 'SC decisions' },
       { value: '1,500+', label: 'Bar exam Qs' },
       { value: '97', label: 'Bar sittings, 2006–2022' },
       { value: '68,000+', label: 'Sections indexed' },
@@ -342,7 +343,7 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
         number: '02',
         label: 'CASE DIGESTS',
         detail:
-          '90,000+ Philippine Supreme Court cases targeted — DFIR digests with facts, issues, ruling, doctrine, and provenance.',
+          '47,000+ Philippine Supreme Court decisions, many with DFIR digests — facts, issues, ruling, doctrine, and provenance.',
       },
       {
         number: '03',

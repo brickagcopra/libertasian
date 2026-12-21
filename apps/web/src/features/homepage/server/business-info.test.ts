@@ -289,6 +289,14 @@ describe('homepage stats — substantiation', () => {
   const items = DEFAULT_HOMEPAGE_CONTENT.stats?.items ?? [];
   const labels = items.map((s) => s.label);
 
+  it('states the decision count we hold, not a 90,000 target', () => {
+    // Prod held 47,507 published decisions on 2026-12-20. "90,000+ cases
+    // targeted" read as a claim about the library, so it was replaced.
+    const text = JSON.stringify(DEFAULT_HOMEPAGE_CONTENT);
+    expect(text).not.toContain('90,000');
+    expect(items.map((s) => s.value)).toContain('47,000+');
+  });
+
   it('no longer claims a law-school count', () => {
     // There is no schools/universities table, and prod holds 25 users across
     // 21 orgs and 3 email domains. Nothing substantiated "100+ Law schools".
