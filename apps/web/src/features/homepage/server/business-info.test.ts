@@ -272,7 +272,8 @@ describe('public pages — disclosures are wired to the source of truth', () => 
 
   it('states currency, renewal and where to cancel on /pricing', () => {
     expect(pricing).toContain('Philippine Pesos (PHP)');
-    expect(pricing).toMatch(/recur automatically until\s+cancelled/);
+    expect(pricing).toMatch(/renews\s+automatically until cancelled/);
+    expect(pricing).toMatch(/prepaid pass/);
     expect(pricing).toContain('businessInfo.billing.cancelIos');
   });
 

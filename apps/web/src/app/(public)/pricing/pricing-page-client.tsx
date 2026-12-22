@@ -92,6 +92,8 @@ interface PricingPageClientProps {
 
 export interface PlanCtaContext {
   isAuthenticated: boolean;
+  /** Billing period selected on the page; carried into the checkout link. */
+  billingPeriod?: 'monthly' | 'annual';
   /**
    * Signed-in user's current plan code. `null` when signed out or while the
    * subscription is still resolving (unknown — treat as "not current plan").
@@ -115,6 +117,9 @@ export interface PlanCtaContext {
  */
 const INVOICED_PLAN_CODES = new Set(['team', 'enterprise']);
 
+/** Plans sold on the website as prepaid passes (see businessInfo.billing.webPasses). */
+const WEB_PASS_PLAN_CODES = new Set(['edu', 'pro']);
+
 export function buildPlanCtaHref(
   planCode: string,
   isFree: boolean,
@@ -123,6 +128,12 @@ export function buildPlanCtaHref(
   if (INVOICED_PLAN_CODES.has(planCode)) {
     const subject = `${planCode[0]?.toUpperCase() ?? ''}${planCode.slice(1)} plan enquiry`;
     return `mailto:${businessInfo.email}?subject=${encodeURIComponent(subject)}`;
+  }
+  // Edu and Pro are sold on the website as prepaid passes: the card goes to
+  // the checkout page for the plan and period shown, signed in or not.
+  if (!isFree && WEB_PASS_PLAN_CODES.has(planCode)) {
+    const q = new URLSearchParams({ plan: planCode, period: ctx.billingPeriod ?? 'monthly' });
+    return `/checkout?${q.toString()}`;
   }
   const params = new URLSearchParams();
   if (!isFree) params.set('plan', planCode);
@@ -165,6 +176,12 @@ function PlanCardCta({
   );
 }
 
+/** "a, b or c" — for lists of payment methods in running text. */
+export function joinOr(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
+}
+
 // ─── Main Client Component ───────────────────────────────
 
 export function PricingPageClient({
@@ -184,6 +201,7 @@ export function PricingPageClient({
   const { data: subscription } = useSubscription({ enabled: isAuthenticated });
   const ctaContext: PlanCtaContext = {
     isAuthenticated,
+    billingPeriod,
     currentPlanCode: isAuthenticated
       ? subscription === undefined
         ? null // still resolving — don't claim "Current plan" yet
@@ -412,9 +430,10 @@ function BillingTerms() {
       */}
       <p className="mt-3 text-sm text-warm-ink-mid">
         All amounts are in Philippine Pesos (PHP), inclusive of applicable Philippine taxes.
-        {' '}{businessInfo.billing.storePlans.join(' and ')} are subscribed to in the LIBERTASIAN
-        app through {businessInfo.billing.stores.join(' or ')}, recur automatically until
-        cancelled, and are cancelled in your store account.
+        {' '}{businessInfo.billing.storePlans.join(' and ')} can be bought on this website as a
+        prepaid pass for one month or one year, which does not renew, or subscribed to in the
+        LIBERTASIAN app through {businessInfo.billing.stores.join(' or ')}, which renews
+        automatically until cancelled in your store account.
         {' '}{businessInfo.billing.invoicedPlans.join(' and ')} are arranged and invoiced
         directly.
       </p>
@@ -432,17 +451,20 @@ function BillingTerms() {
         <div>
           <dt className="font-medium text-warm-ink">Billing cycle</dt>
           <dd className="mt-1">
-            Paid plans are billed in advance, either monthly or annually depending on the cycle
-            you choose above. Subscriptions renew automatically at the end of each period until
-            you cancel.
+            Paid plans are paid in advance, monthly or annually depending on the cycle you choose
+            above. A website pass covers {businessInfo.billing.webPasses.durationDays.monthly} or{' '}
+            {businessInfo.billing.webPasses.durationDays.annual} days and is never charged again;
+            buy another when it ends. App Store and Google Play subscriptions renew automatically
+            at the end of each period until you cancel.
           </dd>
         </div>
 
         <div>
           <dt className="font-medium text-warm-ink">Taxes</dt>
           <dd className="mt-1">
-            Store prices include applicable taxes, which Apple or Google collect at purchase.
-            Your store receipt shows the total actually charged.
+            Website prices include applicable Philippine taxes, and we issue an invoice for every
+            website purchase. Store prices include applicable taxes, which Apple or Google collect
+            at purchase; your store receipt shows the total actually charged.
           </dd>
         </div>
 
@@ -450,30 +472,18 @@ function BillingTerms() {
           <dt className="font-medium text-warm-ink">How to subscribe and pay</dt>
           <dd className="mt-1">
             {/* Text, not logos — our CSP blocks images from a card-network CDN. */}
-            Create your account, then subscribe to{' '}
-            {businessInfo.billing.storePlans.join(' or ')} in the LIBERTASIAN app on iPhone or
-            Android. Payment is handled by {businessInfo.billing.stores.join(' or ')}; on Google
-            Play in the Philippines you can pay with{' '}
-            {businessInfo.billing.googlePlayMethods.slice(0, -1).join(', ')} or{' '}
-            {businessInfo.billing.googlePlayMethods[businessInfo.billing.googlePlayMethods.length - 1]}.
-            Your plan then applies on libertasian.com too when you sign in with the same account.
-            We never see or store your payment details. For{' '}
+            <strong>On this website:</strong> choose {businessInfo.billing.storePlans.join(' or ')}{' '}
+            and a period above, then pay once at checkout with{' '}
+            {joinOr(businessInfo.billing.webPasses.methods)}. Payments are processed by{' '}
+            {businessInfo.billing.webPasses.processor}; we never see or store your card details.{' '}
+            <strong>In the app:</strong> subscribe on iPhone or Android through{' '}
+            {businessInfo.billing.stores.join(' or ')}; on Google Play in the Philippines you can
+            pay with {joinOr(businessInfo.billing.googlePlayMethods)}. Either way, your plan applies
+            on libertasian.com and in the app when you sign in with the same account. For{' '}
             {businessInfo.billing.invoicedPlans.join(' or ')}, email us and we will invoice you
             directly.
           </dd>
         </div>
-
-        {!businessInfo.billing.webPayments.available && (
-          <div>
-            <dt className="font-medium text-warm-ink">Paying on the website</dt>
-            <dd className="mt-1">
-              We are setting up payment on libertasian.com by{' '}
-              {businessInfo.billing.webPayments.methods.slice(0, -1).join(', ')} or{' '}
-              {businessInfo.billing.webPayments.methods[businessInfo.billing.webPayments.methods.length - 1]}.
-              It is not open yet. Until it is, subscribe in the app as described above.
-            </dd>
-          </div>
-        )}
 
         <div>
           <dt className="font-medium text-warm-ink">Service delivery</dt>
@@ -565,6 +575,8 @@ function StorePriceList({
 }) {
   const unit = billingPeriod === 'monthly' ? '/mo' : '/yr';
   const rows = [
+    // Website passes are priced at the App Store figure (decision 2026-12-21).
+    { store: 'Website (prepaid)', amount: prices.appStore },
     { store: 'App Store', amount: prices.appStore },
     { store: 'Google Play', amount: prices.googlePlay },
   ];
@@ -654,7 +666,7 @@ function DynamicPlanCard({
 
   // Resolve CTA text
   const ctaText = plan.ctaText
-    ?? (isFree ? 'Get Started Free' : INVOICED_PLAN_CODES.has(plan.code) ? 'Contact Sales' : 'Start Now');
+    ?? (isFree ? 'Get Started Free' : INVOICED_PLAN_CODES.has(plan.code) ? 'Contact Sales' : 'Buy on the website');
 
   return (
     <div

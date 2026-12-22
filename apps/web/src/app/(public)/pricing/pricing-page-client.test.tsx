@@ -253,7 +253,7 @@ describe('PricingPageClient', () => {
     expect(screen.getByText('Get Started Free')).toBeInTheDocument();
   });
 
-  it('says website payments are not open yet while web checkout is off', () => {
+  it('describes website prepaid passes in the billing terms', () => {
     vi.mocked(usePlans).mockReturnValue({
       data: undefined,
       isLoading: false,
@@ -268,8 +268,8 @@ describe('PricingPageClient', () => {
       </Wrapper>,
     );
 
-    expect(screen.getByText('Paying on the website')).toBeInTheDocument();
-    expect(screen.getByText(/It is not open yet\./)).toBeInTheDocument();
+    expect(screen.queryByText(/not open yet/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Payments are processed by/)).toHaveTextContent('HitPay');
   });
 
   it('renders static fallback when fetchError=true and no plans', () => {
@@ -416,12 +416,12 @@ describe('PricingPageClient — CTA routing by auth state', () => {
     } as ReturnType<typeof useActivePromotions>);
   });
 
-  it('signed out: paid CTA links to /register with plan intent, free CTA to /register', () => {
+  it('signed out: paid CTA links to the website checkout, free CTA to /register', () => {
     renderDynamic();
 
-    expect(screen.getByRole('link', { name: 'Start Now' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Buy on the website' })).toHaveAttribute(
       'href',
-      '/register?plan=pro',
+      '/checkout?plan=pro&period=monthly',
     );
     expect(screen.getByRole('link', { name: 'Get Started Free' })).toHaveAttribute(
       'href',
@@ -429,14 +429,14 @@ describe('PricingPageClient — CTA routing by auth state', () => {
     );
   });
 
-  it('signed in on free: paid CTA deep-links to billing checkout with the plan preselected', () => {
+  it('signed in on free: paid CTA goes to the same website checkout', () => {
     authState.isAuthenticated = true;
     subscriptionState.data = { planCode: 'free' };
     renderDynamic();
 
-    expect(screen.getByRole('link', { name: 'Start Now' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Buy on the website' })).toHaveAttribute(
       'href',
-      '/settings/billing?plan=pro',
+      '/checkout?plan=pro&period=monthly',
     );
   });
 
@@ -487,7 +487,7 @@ describe('PricingPageClient — CTA routing by auth state', () => {
     const links = screen.getAllByRole('link');
     const hrefs = links.map((l) => l.getAttribute('href'));
     expect(hrefs.some((h) => h?.startsWith('/auth/callback'))).toBe(false);
-    expect(hrefs).toContain('/register?plan=pro');
+    expect(hrefs).toContain('/checkout?plan=pro&period=monthly');
     expect(screen.getByRole('link', { name: 'Get Started Free' })).toHaveAttribute(
       'href',
       '/register',
@@ -698,10 +698,17 @@ describe('buildPlanCtaHref — plans with no in-app product', () => {
     }
   });
 
-  it('keeps edu and pro on the account flow', () => {
+  it('sends edu and pro to the website checkout for the selected period', () => {
     expect(
       buildPlanCtaHref('edu', false, { isAuthenticated: false, currentPlanCode: null }),
-    ).toBe('/register?plan=edu');
+    ).toBe('/checkout?plan=edu&period=monthly');
+    expect(
+      buildPlanCtaHref('pro', false, {
+        isAuthenticated: true,
+        currentPlanCode: 'free',
+        billingPeriod: 'annual',
+      }),
+    ).toBe('/checkout?plan=pro&period=annual');
   });
 });
 
@@ -734,7 +741,9 @@ describe('store prices — the web shows what the apps charge', () => {
       </Wrapper>,
     );
 
-    expect(screen.getByText('₱1,990')).toBeInTheDocument();
+    // Website (prepaid) and App Store share the App Store price.
+    expect(screen.getAllByText('₱1,990')).toHaveLength(2);
+    expect(screen.getByText('Website (prepaid)')).toBeInTheDocument();
     expect(screen.getByText('₱2,000')).toBeInTheDocument();
     expect(screen.queryByText(/₱999/)).not.toBeInTheDocument();
   });
