@@ -11,7 +11,7 @@ export default function TermsPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Terms of Service</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: December 13, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 21, 2026</p>
 
       <div className="prose prose-gray mt-10 max-w-none text-sm leading-relaxed text-gray-700">
         <Section title="1. Acceptance of Terms">
@@ -105,7 +105,12 @@ export default function TermsPage() {
             </li>
             <li>
               <strong>How plans are bought:</strong> {businessInfo.billing.storePlans.join(' and ')}{' '}
-              subscriptions are purchased in the LIBERTASIAN iOS or Android app through{' '}
+              can be bought on libertasian.com as a prepaid pass covering{' '}
+              {businessInfo.billing.webPasses.durationDays.monthly} or{' '}
+              {businessInfo.billing.webPasses.durationDays.annual} days. A pass is a one-time
+              payment processed by {businessInfo.billing.webPasses.processor}; it does not renew
+              and is never charged again, and we issue the invoice. They can also be bought as
+              subscriptions in the LIBERTASIAN iOS or Android app through{' '}
               {businessInfo.billing.stores.join(' or ')}. The store charges you, issues the
               receipt and collects any applicable tax, and your purchase is also subject to that
               store&apos;s terms. We never receive your payment details.{' '}
@@ -113,8 +118,8 @@ export default function TermsPage() {
               in writing and invoiced directly.
             </li>
             <li>
-              <strong>Cancellation:</strong> You may cancel your subscription at any time in your
-              store account: on iPhone, {businessInfo.billing.cancelIos}; on Android,{' '}
+              <strong>Cancellation:</strong> A website pass needs no cancelling: it simply ends.
+              You may cancel a store subscription at any time in your store account: on iPhone, {businessInfo.billing.cancelIos}; on Android,{' '}
               {businessInfo.billing.cancelAndroid}. Deleting the app does not cancel it.
               Cancellation takes effect at the end of the current billing period, and you keep
               access until then.
@@ -123,7 +128,9 @@ export default function TermsPage() {
               <strong>Refunds:</strong> Refund eligibility, how to request a refund, and
               processing times are set out in our{' '}
               <Link href="/refund-policy">Refund Policy</Link>, which forms part of these Terms.
-              In summary: refunds of App Store purchases are decided by Apple; for Google Play
+              In summary: a website pass can be refunded in full within{' '}
+              {businessInfo.billing.webPasses.refundWindowDays} calendar days of purchase;
+              refunds of App Store purchases are decided by Apple; for Google Play
               purchases a full refund may be requested from us within 7 calendar days of your
               first paid billing period or of an unintended renewal; and elapsed billing periods
               are not refundable.
@@ -160,8 +167,9 @@ export default function TermsPage() {
               address, and no courier or tracking is involved at any point.
             </li>
             <li>
-              <strong>Duration:</strong> access continues for the billing period you paid for
-              and renews with each subsequent period until you cancel, as set out in section 5.
+              <strong>Duration:</strong> a website pass gives access for the days it covers and
+              then ends; a store subscription continues for the billing period you paid for and
+              renews with each subsequent period until you cancel, as set out in section 5.
             </li>
           </ul>
         </Section>

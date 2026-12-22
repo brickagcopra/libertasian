@@ -31,6 +31,8 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/about',
   '/contact',
   '/refund-policy',
+  // Website pass checkout: gateway reviewers walk the purchase flow signed out.
+  '/checkout',
   '/account-deletion',
   // The restore link is emailed to an account that CANNOT sign in — a redirect
   // to /login here would make the published 30-day window unreachable.

@@ -144,15 +144,17 @@ export async function PublicFooter() {
 
         {/*
           How plans are bought, in text. See businessInfo.billing for why there
-          are no payment logos and no web checkout.
+          are no payment logos.
         */}
         <div
           className="mx-auto mt-10 max-w-[1320px] border-t pt-6 text-xs opacity-70"
           style={{ borderColor: 'rgba(246,241,232,0.15)', color: 'var(--warm-cream)' }}
         >
           <p>
-            Paid plans are subscribed to in the LIBERTASIAN app through{' '}
-            {businessInfo.billing.stores.join(' or ')}. On Google Play in the Philippines you
+            Buy a prepaid pass on this website with{' '}
+            {businessInfo.billing.webPasses.methods.join(', ')} (processed by{' '}
+            {businessInfo.billing.webPasses.processor}), or subscribe in the LIBERTASIAN app
+            through {businessInfo.billing.stores.join(' or ')}. On Google Play in the Philippines you
             can pay with {businessInfo.billing.googlePlayMethods.join(', ')}.{' '}
             {businessInfo.billing.invoicedPlans.join(' and ')} plans are invoiced directly.
           </p>

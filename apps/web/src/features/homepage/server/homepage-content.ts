@@ -65,7 +65,8 @@ export const businessInfo = {
    * come from their owners' CDNs, which our CSP (`img-src 'self' data: blob:`)
    * blocks, and a broken logo reads as a checkout that does not work.
    *
-   * Since 2026-12-13 there is NO web checkout (WEB_CHECKOUT_ENABLED=false).
+   * Since 2026-12-13 there is no web subscription checkout (WEB_CHECKOUT_ENABLED=false);
+   * since 2026-12-21 the site sells prepaid passes instead (see `webPasses`).
    * Paddle declined the account because the product is legal software, and
    * the PH gateways never activated, so self-serve plans are sold only as
    * in-app subscriptions through Apple and Google, who are the seller of
@@ -83,13 +84,19 @@ export const businessInfo = {
     invoicedPlans: ['Team', 'Enterprise'],
     googlePlayMethods: ['credit and debit cards', 'GCash', 'PayMaya', 'ShopeePay', 'PayPal'],
     /**
-     * Paying on libertasian.com itself. A PH payment gateway application is
-     * under review (2026-12-20); until it is approved and WEB_CHECKOUT_ENABLED
-     * is turned on, the site says plainly that web payments are not open yet.
+     * Prepaid passes sold on libertasian.com itself (decision 2026-12-21).
+     * One payment buys a fixed period of Edu or Pro; nothing renews or is
+     * charged again. Prices match the App Store (`storePrices.*.appStore`).
+     * Payments go through HitPay; until HitPay verifies the account and the
+     * checkout is wired, `checkoutOpen` stays false and the checkout page
+     * says so at the pay step instead of taking a payment.
      */
-    webPayments: {
-      available: false,
-      methods: ['credit and debit cards', 'GCash', 'Maya'],
+    webPasses: {
+      checkoutOpen: false,
+      processor: 'HitPay',
+      methods: ['Visa and Mastercard cards', 'GCash', 'Maya', 'QR Ph'],
+      durationDays: { monthly: 30, annual: 365 },
+      refundWindowDays: 7,
     },
     appleRefundUrl: 'https://reportaproblem.apple.com',
     cancelIos: 'Settings → your name → Subscriptions on your iPhone or iPad',

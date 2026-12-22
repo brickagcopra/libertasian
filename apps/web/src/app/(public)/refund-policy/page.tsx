@@ -12,16 +12,18 @@ export default function RefundPolicyPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Refund Policy</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: December 13, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 21, 2026</p>
       <p className="mt-4 text-sm text-gray-600">
         This policy applies to subscriptions to {businessInfo.tradeName}, operated by{' '}
         <strong>{businessInfo.legalName}</strong>. It forms part of our{' '}
         <Link href="/terms">Terms of Service</Link>.
       </p>
       <p className="mt-2 text-sm text-gray-600">
-        {businessInfo.billing.storePlans.join(' and ')} subscriptions are bought in the{' '}
+        {businessInfo.billing.storePlans.join(' and ')} can be bought on libertasian.com as a
+        prepaid pass, which we sell and refund ourselves (payments processed by{' '}
+        {businessInfo.billing.webPasses.processor}), or as a subscription in the{' '}
         {businessInfo.tradeName} app through {businessInfo.billing.stores.join(' or ')}, which
-        take the payment. Who can refund you depends on the store, as set out below.{' '}
+        take the payment. Who can refund you depends on where you bought, as set out below.{' '}
         {businessInfo.billing.invoicedPlans.join(' and ')} subscriptions are invoiced by us
         directly and refunded by us.
       </p>
@@ -51,8 +53,11 @@ export default function RefundPolicyPage() {
               immediately.
             </li>
             <li>
-              <strong>How long access lasts.</strong> For the billing period you paid for, and
-              for each period after it, until you cancel.
+              <strong>How long access lasts.</strong> A website pass lasts{' '}
+              {businessInfo.billing.webPasses.durationDays.monthly} days (monthly) or{' '}
+              {businessInfo.billing.webPasses.durationDays.annual} days (annual) and does not
+              renew. A store subscription lasts for the billing period you paid for, and for each
+              period after it, until you cancel.
             </li>
           </ul>
         </Section>
@@ -77,10 +82,16 @@ export default function RefundPolicyPage() {
             help you make the case.
           </p>
           <p>
-            <strong>Google Play and invoiced purchases.</strong> We issue these refunds
-            ourselves:
+            <strong>Website passes, Google Play and invoiced purchases.</strong> We issue these
+            refunds ourselves:
           </p>
           <ul>
+            <li>
+              <strong>Website passes — {businessInfo.billing.webPasses.refundWindowDays} days.</strong>{' '}
+              You may request a full refund of a pass within{' '}
+              <strong>{businessInfo.billing.webPasses.refundWindowDays} calendar days</strong> of
+              purchase, for any reason. A pass never renews, so there is no renewal to refund.
+            </li>
             <li>
               <strong>First paid period — 7 days.</strong> If you are dissatisfied with your first
               paid billing period on an account (a new subscription or an upgrade), you may
@@ -135,7 +146,9 @@ export default function RefundPolicyPage() {
               as below and we will refund it through Google Play.
             </li>
             <li>
-              <strong>Invoiced plans:</strong> email us as below.
+              <strong>Website passes and invoiced plans:</strong> email us as below. We refund a
+              pass through {businessInfo.billing.webPasses.processor} to the card or wallet you
+              paid with.
             </li>
           </ul>
           <p>
@@ -143,7 +156,7 @@ export default function RefundPolicyPage() {
             address on the account, with the subject line <strong>Refund request</strong>. Include:
           </p>
           <ul>
-            <li>the order number from your Google Play receipt, or our invoice number;</li>
+            <li>our invoice number, or the order number from your Google Play receipt;</li>
             <li>the date and amount of the charge; and</li>
             <li>a one-line reason — it helps us fix the underlying problem.</li>
           </ul>
