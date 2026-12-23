@@ -269,7 +269,7 @@ describe('PricingPageClient', () => {
     );
 
     expect(screen.queryByText(/not open yet/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Payments are processed by/)).toHaveTextContent('HitPay');
+    expect(screen.getByText(/Payments are processed by/)).toHaveTextContent('PayPal');
   });
 
   it('renders static fallback when fetchError=true and no plans', () => {

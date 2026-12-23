@@ -11,7 +11,7 @@ export default function TermsPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Terms of Service</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: December 21, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
 
       <div className="prose prose-gray mt-10 max-w-none text-sm leading-relaxed text-gray-700">
         <Section title="1. Acceptance of Terms">

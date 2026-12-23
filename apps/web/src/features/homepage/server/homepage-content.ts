@@ -87,14 +87,17 @@ export const businessInfo = {
      * Prepaid passes sold on libertasian.com itself (decision 2026-12-21).
      * One payment buys a fixed period of Edu or Pro; nothing renews or is
      * charged again. Prices match the App Store (`storePrices.*.appStore`).
-     * Payments go through HitPay; until HitPay verifies the account and the
-     * checkout is wired, `checkoutOpen` stays false and the checkout page
-     * says so at the pay step instead of taking a payment.
+     * Payments go through PayPal (Philippine business account opened
+     * 2026-12-23 after Xendit and HitPay both declined onboarding). Until
+     * PayPal verifies the account and the checkout is wired, `checkoutOpen`
+     * stays false and the checkout page says so at the pay step instead of
+     * taking a payment. PayPal takes cards and PayPal balances only: no
+     * GCash, Maya or QR Ph, so those are not listed here.
      */
     webPasses: {
       checkoutOpen: false,
-      processor: 'HitPay',
-      methods: ['Visa and Mastercard cards', 'GCash', 'Maya', 'QR Ph'],
+      processor: 'PayPal',
+      methods: ['Visa and Mastercard cards', 'a PayPal account'],
       durationDays: { monthly: 30, annual: 365 },
       refundWindowDays: 7,
     },

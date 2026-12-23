@@ -152,7 +152,7 @@ export async function PublicFooter() {
         >
           <p>
             Buy a prepaid pass on this website with{' '}
-            {businessInfo.billing.webPasses.methods.join(', ')} (processed by{' '}
+            {businessInfo.billing.webPasses.methods.join(' or ')} (processed by{' '}
             {businessInfo.billing.webPasses.processor}), or subscribe in the LIBERTASIAN app
             through {businessInfo.billing.stores.join(' or ')}. On Google Play in the Philippines you
             can pay with {businessInfo.billing.googlePlayMethods.join(', ')}.{' '}
