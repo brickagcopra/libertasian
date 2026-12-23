@@ -12,7 +12,7 @@ export default function RefundPolicyPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Refund Policy</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: December 21, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
       <p className="mt-4 text-sm text-gray-600">
         This policy applies to subscriptions to {businessInfo.tradeName}, operated by{' '}
         <strong>{businessInfo.legalName}</strong>. It forms part of our{' '}
@@ -147,8 +147,8 @@ export default function RefundPolicyPage() {
             </li>
             <li>
               <strong>Website passes and invoiced plans:</strong> email us as below. We refund a
-              pass through {businessInfo.billing.webPasses.processor} to the card or wallet you
-              paid with.
+              pass through {businessInfo.billing.webPasses.processor} to the card or PayPal
+              account you paid with.
             </li>
           </ul>
           <p>

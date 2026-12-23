@@ -20,7 +20,7 @@ describe('website pass checkout', () => {
     expect(screen.getByText(/Pro — prepaid pass, 365 days/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pay ₱19,990' })).toBeInTheDocument();
     expect(screen.getByText(/does not renew/)).toBeInTheDocument();
-    expect(screen.getByText(/processed securely by HitPay/)).toBeInTheDocument();
+    expect(screen.getByText(/processed securely by PayPal/)).toBeInTheDocument();
   });
 
   it('falls back to Edu monthly for unknown parameters', async () => {
@@ -31,7 +31,7 @@ describe('website pass checkout', () => {
   it('does not take payment while the checkout is closed, and says why', async () => {
     await renderCheckout({ plan: 'edu', period: 'monthly' });
     expect(screen.getByRole('button', { name: 'Pay ₱499' })).toBeDisabled();
-    expect(screen.getByRole('status')).toHaveTextContent('HitPay completes the verification');
+    expect(screen.getByRole('status')).toHaveTextContent('PayPal completes the verification');
   });
 
   it('keeps the checkout reachable without signing in', async () => {
