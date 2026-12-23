@@ -97,6 +97,15 @@ export const ENV_VALIDATION_SCHEMA = Joi.object({
   // payments yet, and a sandbox checkout activates a paid plan without
   // collecting money. See modules/billing/web-checkout.guard.ts.
   WEB_CHECKOUT_ENABLED: Joi.boolean().default(false),
+  // Website prepaid passes through PayPal (modules/web-passes). Default FALSE.
+  // In production an order can start only with PAYPAL_ENV=live: a sandbox
+  // payment collects no money and must never hand out a paid plan.
+  WEB_PASS_CHECKOUT_ENABLED: Joi.boolean().default(false),
+  PAYPAL_ENV: Joi.string().valid('sandbox', 'live').default('sandbox'),
+  PAYPAL_CLIENT_ID: Joi.string().allow('').default(''),
+  PAYPAL_CLIENT_SECRET: Joi.string().allow('').default(''),
+  // Webhook id from the PayPal app's webhook settings; used to verify deliveries.
+  PAYPAL_WEBHOOK_ID: Joi.string().allow('').default(''),
   // D14 mechanism C — whether the mobile client may show a purchase entry
   // point on a surface it would otherwise hide, resolved PER PLATFORM.
   //
