@@ -51,6 +51,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { StorePurchasesModule } from './modules/store-purchases/store-purchases.module';
+import { WebPassesModule } from './modules/web-passes/web-passes.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { ExportsModule } from './modules/exports/exports.module';
@@ -181,6 +182,7 @@ import { RequestPlatformMiddleware } from './common/middleware/request-platform.
     ApiKeysModule,
     BillingModule,
     StorePurchasesModule,
+    WebPassesModule,
     CouponsModule,
     PromotionsModule,
     ExportsModule,
