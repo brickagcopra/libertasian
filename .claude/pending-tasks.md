@@ -1,5 +1,12 @@
 # Pending Tasks
 
+## Website passes via PayPal (account opened 2026-12-23, PR #592)
+- [ ] USER (CEO, the account representative): fix the PayPal business name to exactly "LIBERTASIAN INC." (Account Settings > Business information).
+- [ ] USER (CEO): Lift Limits on https://www.paypal.com/unifiedsettings/liftLimits — TIN, SEC number, CEO's PH government ID, SEC certificate, Articles (merged PDF), BIR 2303.
+- [ ] USER (CEO): link the LIBERTASIAN INC. bank account and confirm the two test deposits.
+- [ ] After PayPal verifies: build the PayPal checkout + pass-granting backend (no PayPal adapter in apps/api yet; Xendit/PayMongo adapters exist), then set `webPasses.checkoutOpen=true`.
+- [ ] Later: a local gateway for GCash/Maya (PayPal has none). Xendit and HitPay both declined.
+
 ## Billing: app stores only (decided 2026-12-13, PR #585)
 - [ ] When a store price changes in App Store Connect / Play Console, update `businessInfo.billing.storePrices` (homepage-content.ts) — /pricing shows those figures (PR #587). The `plans`/`plan_prices` rows (Pro ₱999, Edu ₱299) are no longer what customers see for Edu/Pro.
 - Paddle DECLINED (2026-12-13): "professional advice or services subject to professional or regulatory oversight". PH gateways never activated. Decision: no web checkout; Edu/Pro sold only as IAP (App Store / Google Play via RevenueCat); Team/Enterprise by email + direct invoice. WEB_CHECKOUT_ENABLED stays false.

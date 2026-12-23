@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-23 — Website names PayPal instead of HitPay (PR #592, deployed)
+- [x] HitPay declined onboarding (no reason given). PayPal PH Business account opened for Libertasian Inc with the CEO as representative (merchant ID ECRL6E2CAVLXU); unverified, no bank linked yet.
+- [x] `webPasses.processor` = PayPal, methods "Visa and Mastercard cards" or "a PayPal account"; footer/refund-policy wording; terms and refund policy dated December 23, 2026. Pay button still disabled (`checkoutOpen=false`).
+- [x] Web vitest 151/151 on affected suites; type-check unchanged (261 pre-existing); CI green. Smoke: /, /checkout, /pricing, /refund-policy, /terms 200 with PayPal and 0 HitPay mentions.
+
 ## 2026-12-13 — /pricing shows the store prices; coupon box removed (PR #587)
 - [x] Edu/Pro cards list App Store and Google Play prices from `businessInfo.billing.storePrices`: App Store Pro ₱1,990/₱19,990, Edu ₱499/₱4,990; Google Play Pro ₱2,000/₱20,000, Edu ₱500/₱5,000 (Play rounds to ₱50 after 12% VAT). Previously showed plans-table ₱999/₱299.
 - [x] Coupon box, promotions banner and card promo badges removed (no web checkout to redeem). Annual toggle label "(about 2 months free)".
