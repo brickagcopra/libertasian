@@ -1,4 +1,4 @@
-import { Body, Controller, Get, NotFoundException, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, NotFoundException, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { JwtPayload } from '@libertasian/types';
@@ -19,12 +19,6 @@ const ORDER_ID_RE = /^[A-Z0-9]{10,40}$/;
 @Throttle({ default: { ttl: 60000, limit: 20 } })
 export class WebPassesController {
   constructor(private readonly webPasses: WebPassesService) {}
-
-  @Get('availability')
-  @ApiOperation({ summary: 'Whether a website pass can be bought right now' })
-  getAvailability() {
-    return { success: true, data: { available: this.webPasses.isCheckoutAvailable() } };
-  }
 
   @Post('orders')
   @ApiOperation({ summary: 'Start a PayPal payment for a prepaid pass' })
