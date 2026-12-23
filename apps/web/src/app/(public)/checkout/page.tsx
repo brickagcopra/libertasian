@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { businessInfo } from '@/features/homepage/server/homepage-content';
 
 import { getPassPrice, type PassPeriod, type PassPlan } from './pass-price';
+import { PayButton } from './pay-button';
 
 export const metadata = {
   title: 'Checkout',
   description:
     'Buy a prepaid LIBERTASIAN Edu or Pro pass on libertasian.com — one payment, a fixed period, no automatic renewal.',
 };
-
 
 const PLAN_NAMES: Record<PassPlan, string> = { edu: 'Edu', pro: 'Pro' };
 const PLAN_SUMMARIES: Record<PassPlan, string> = {
@@ -41,10 +41,17 @@ export default async function CheckoutPage({
   const price = getPassPrice(plan, period);
   const days = webPasses.durationDays[period];
   const here = `/checkout?plan=${plan}&period=${period}`;
+  const cancelled = params['cancelled'] === '1';
 
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 text-sm text-gray-700">
       <h1 className="font-serif text-3xl font-bold tracking-tight text-gray-900">Checkout</h1>
+      {cancelled && (
+        <p className="mt-4 rounded-lg bg-gray-100 p-3 text-gray-800" role="status">
+          You left PayPal before paying, so nothing was charged. Your order is below if you want
+          to try again.
+        </p>
+      )}
       <p className="mt-2 text-gray-500">
         Sold by <strong>{businessInfo.legalName}</strong>, {businessInfo.address.city},{' '}
         {businessInfo.address.country}. All amounts in Philippine Pesos (PHP).
@@ -144,7 +151,7 @@ export default async function CheckoutPage({
             sign in
           </Link>{' '}
           or{' '}
-          <Link href={`/register?plan=${plan}`} className="underline">
+          <Link href={`/register?from=${encodeURIComponent(here)}`} className="underline">
             create a free account
           </Link>{' '}
           before paying.
@@ -167,26 +174,24 @@ export default async function CheckoutPage({
           not give legal advice.
         </p>
 
-        <button
-          type="button"
-          disabled={!webPasses.checkoutOpen}
-          className="mt-5 w-full rounded-full bg-gray-900 px-4 py-3 text-center text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Pay {peso(price)}
-        </button>
-
-        {!webPasses.checkoutOpen && (
-          <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900" role="status">
-            Website payment opens as soon as {webPasses.processor} completes the verification of
-            our merchant account. Until then you can get {PLAN_NAMES[plan]} at the same price in
-            the {businessInfo.tradeName} app through {businessInfo.billing.stores.join(' or ')}.
-            Questions:{' '}
-            <a href={`mailto:${businessInfo.email}`} className="underline">
-              {businessInfo.email}
-            </a>
-            .
-          </p>
-        )}
+        <PayButton
+          plan={plan}
+          period={period}
+          priceLabel={peso(price)}
+          returnPath={here}
+          closedNotice={
+            <>
+              Website payment opens as soon as {webPasses.processor} completes the verification of
+              our merchant account. Until then you can get {PLAN_NAMES[plan]} at the same price in
+              the {businessInfo.tradeName} app through {businessInfo.billing.stores.join(' or ')}.
+              Questions:{' '}
+              <a href={`mailto:${businessInfo.email}`} className="underline">
+                {businessInfo.email}
+              </a>
+              .
+            </>
+          }
+        />
       </section>
     </article>
   );

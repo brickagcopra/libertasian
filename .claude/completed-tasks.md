@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-23 — Website pass checkout, web half (PayPal Phase 2)
+- /checkout Pay button driven by the API availability flag (public endpoint), sign-in round trip, PayPal redirect (host-checked), cancel notice.
+- /checkout/paypal/return confirms the capture: granted / pending / declined / retry / invalid states.
+- Tests: checkout 11, return page 5 (vitest); API web-passes 15 (jest).
+
 ## 2026-12-23 — Website names PayPal instead of HitPay (PR #592, deployed)
 - [x] HitPay declined onboarding (no reason given). PayPal PH Business account opened for Libertasian Inc with the CEO as representative (merchant ID ECRL6E2CAVLXU); unverified, no bank linked yet.
 - [x] `webPasses.processor` = PayPal, methods "Visa and Mastercard cards" or "a PayPal account"; footer/refund-policy wording; terms and refund policy dated December 23, 2026. Pay button still disabled (`checkoutOpen=false`).

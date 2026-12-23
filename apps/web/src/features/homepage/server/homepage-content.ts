@@ -88,14 +88,14 @@ export const businessInfo = {
      * One payment buys a fixed period of Edu or Pro; nothing renews or is
      * charged again. Prices match the App Store (`storePrices.*.appStore`).
      * Payments go through PayPal (Philippine business account opened
-     * 2026-12-23 after Xendit and HitPay both declined onboarding). Until
-     * PayPal verifies the account and the checkout is wired, `checkoutOpen`
-     * stays false and the checkout page says so at the pay step instead of
-     * taking a payment. PayPal takes cards and PayPal balances only: no
+     * 2026-12-23 after Xendit and HitPay both declined onboarding). Whether
+     * payment is open is not set here: the checkout asks the API
+     * (GET /web-passes/availability, driven by WEB_PASS_CHECKOUT_ENABLED and
+     * the PayPal credentials), and while it is closed the pay step says so
+     * instead of taking a payment. PayPal takes cards and PayPal balances only: no
      * GCash, Maya or QR Ph, so those are not listed here.
      */
     webPasses: {
-      checkoutOpen: false,
       processor: 'PayPal',
       methods: ['Visa and Mastercard cards', 'a PayPal account'],
       durationDays: { monthly: 30, annual: 365 },
