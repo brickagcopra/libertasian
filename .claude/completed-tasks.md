@@ -1,6 +1,6 @@
 # Completed Tasks
 
-## 2026-12-23 — Website pass checkout, web half (PayPal Phase 2)
+## 2026-12-23 — Website pass checkout, web half (PayPal Phase 2, PR #595, deployed 2026-12-24 01:07Z)
 - /checkout Pay button driven by the API availability flag (public endpoint), sign-in round trip, PayPal redirect (host-checked), cancel notice.
 - /checkout/paypal/return confirms the capture: granted / pending / declined / retry / invalid states.
 - Tests: checkout 11, return page 5 (vitest); API web-passes 15 (jest).
