@@ -462,8 +462,7 @@ function BillingTerms() {
         <div>
           <dt className="font-medium text-warm-ink">Taxes</dt>
           <dd className="mt-1">
-            Website prices include applicable Philippine taxes, and we issue an invoice for every
-            website purchase. Store prices include applicable taxes, which Apple or Google collect
+            Website prices include applicable Philippine taxes. Store prices include applicable taxes, which Apple or Google collect
             at purchase; your store receipt shows the total actually charged.
           </dd>
         </div>

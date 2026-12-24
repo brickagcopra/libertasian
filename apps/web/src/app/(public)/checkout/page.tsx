@@ -121,7 +121,7 @@ export default async function CheckoutPage({
           </div>
         </dl>
         <ul className="mt-4 list-disc space-y-1 pl-5">
-          <li>Prices include applicable Philippine taxes. We email an invoice for every purchase.</li>
+          <li>Prices include applicable Philippine taxes.</li>
           <li>
             Access starts {businessInfo.fulfillment.accessGrantedAt} and lasts {days} days, on
             libertasian.com and in the {businessInfo.tradeName} app with the same account.
