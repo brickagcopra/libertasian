@@ -64,6 +64,9 @@ COPY --from=builder /app/apps/web/public/ ./apps/web/public/
 
 # Non-root user
 RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
+# Next writes its fetch cache here at runtime. Only this directory is writable;
+# the built application stays root-owned.
+RUN mkdir -p ./apps/web/.next/cache && chown nextjs ./apps/web/.next/cache
 USER nextjs
 
 EXPOSE 3000
