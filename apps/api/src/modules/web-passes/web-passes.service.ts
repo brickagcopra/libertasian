@@ -250,7 +250,7 @@ export class WebPassesService {
     return this.applyCapture(payment, meta, capture, { actorUserId: userId, source: 'return' });
   }
 
-  /** Handle a verified PayPal webhook event. Never throws for an unknown event. */
+  /** Handle a verified PayPal webhook event. Throws only when PayPal should deliver it again. */
   async handleWebhookEvent(event: Record<string, unknown>): Promise<string> {
     const type = typeof event['event_type'] === 'string' ? event['event_type'] : '';
     const resource = (typeof event['resource'] === 'object' && event['resource'] !== null
@@ -269,6 +269,9 @@ export class WebPassesService {
         const result = await this.applyCapture(payment, this.readMetadata(payment), capture, {
           source: 'webhook',
         }).catch((err: unknown) => {
+          // Only a final refusal is acknowledged. Anything else (database down,
+          // grant failed) must reach PayPal as a 5xx so it delivers again.
+          if (!isFinalRefusal(err)) throw err;
           this.logger.warn(`Webhook capture for payment ${payment.id} not applied: ${String(err)}`);
           return null;
         });
@@ -358,21 +361,34 @@ export class WebPassesService {
         data: { status: 'processing', paidAt: null },
       });
       this.logger.error(`Grant failed for paid web pass ${payment.id}: ${String(err)}`);
-      throw err;
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_GATEWAY,
+          message: 'Your payment was received but the plan is not active yet. Please refresh in a minute.',
+        },
+        HttpStatus.BAD_GATEWAY,
+      );
     }
   }
 
+  /**
+   * Create and activate the pass. Resumes a half-finished earlier attempt: the
+   * subscription row is unique per order, so a retry picks up the existing row
+   * and runs only the transitions it still needs.
+   */
   private async grantPass(
     payment: PassPayment,
     meta: WebPassMetadata,
     capture: PaypalCapture,
     ctx: { actorUserId?: string; source: 'return' | 'webhook' },
   ): Promise<Date> {
-    const start = new Date();
-    const end = new Date(start.getTime() + meta.durationDays * DAY_MS);
     const orderId = payment.providerInvoiceId;
+    const providerSubscriptionId = `paypal_pass:${orderId}`;
+    const start = new Date();
+    const newEnd = new Date(start.getTime() + meta.durationDays * DAY_MS);
 
-    const subscription = await this.prisma.subscription.create({
+    const existing = await this.prisma.subscription.findUnique({ where: { providerSubscriptionId } });
+    const subscription = existing ?? (await this.prisma.subscription.create({
       data: {
         organizationId: payment.organizationId,
         planCode: meta.plan,
@@ -382,14 +398,15 @@ export class WebPassesService {
         seats: 1,
         provider: WEB_PASS_PROVIDER,
         // Set so the lifecycle engine never schedules a free internal renewal.
-        providerSubscriptionId: `paypal_pass:${orderId}`,
+        providerSubscriptionId,
         currentPeriodStart: start,
-        currentPeriodEnd: end,
+        currentPeriodEnd: newEnd,
         entitlementsJson: this.subscriptionsService.getDefaultEntitlements(
           meta.plan,
         ) as unknown as Prisma.InputJsonValue,
       },
-    });
+    }));
+    const end = subscription.currentPeriodEnd ?? newEnd;
 
     await this.prisma.payment.update({
       where: { id: payment.id },
@@ -397,22 +414,29 @@ export class WebPassesService {
     });
 
     const auditMeta = { orderId, captureId: capture.captureId, source: ctx.source };
-    await this.lifecycleService.executeTransition({
-      subscriptionId: subscription.id,
-      action: SubscriptionAction.ACTIVATE,
-      actorType: 'system',
-      reason: 'Website prepaid pass paid through PayPal',
-      metadata: auditMeta,
-    });
+    if (subscription.status === SubscriptionState.PROVISIONING) {
+      await this.lifecycleService.executeTransition({
+        subscriptionId: subscription.id,
+        action: SubscriptionAction.ACTIVATE,
+        actorType: 'system',
+        reason: 'Website prepaid pass paid through PayPal',
+        metadata: auditMeta,
+      });
+    }
     // A pass never renews: schedule its end now. The processor runs
     // CANCEL_IMMEDIATELY at currentPeriodEnd, falls back to Free and emails.
-    await this.lifecycleService.executeTransition({
-      subscriptionId: subscription.id,
-      action: SubscriptionAction.REQUEST_CANCEL,
-      actorType: 'system',
-      reason: `Prepaid pass ends after ${meta.durationDays} days`,
-      metadata: auditMeta,
-    });
+    if (
+      subscription.status === SubscriptionState.PROVISIONING ||
+      subscription.status === SubscriptionState.ACTIVE
+    ) {
+      await this.lifecycleService.executeTransition({
+        subscriptionId: subscription.id,
+        action: SubscriptionAction.REQUEST_CANCEL,
+        actorType: 'system',
+        reason: `Prepaid pass ends after ${meta.durationDays} days`,
+        metadata: auditMeta,
+      });
+    }
 
     await this.entitlementService.invalidateEntitlementCache(payment.organizationId);
     await this.auditService.log({
@@ -561,6 +585,13 @@ export class WebPassesService {
       data: { status: 'failed', failedAt: new Date(), failureReason: reason },
     });
   }
+}
+
+/** Declined or mismatched payment: delivering the webhook again cannot change it. */
+function isFinalRefusal(err: unknown): boolean {
+  if (!(err instanceof HttpException)) return false;
+  const status: number = err.getStatus();
+  return status === 402 || status === 409;
 }
 
 /** A webhook capture resource in the same shape as a capture response. */
