@@ -24,6 +24,7 @@ import {
   SubscriptionState,
 } from '../subscriptions/subscription-state-machine';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { WEB_PASS_PROVIDER } from '../web-passes/web-pass-catalog';
 import { resolveStoreEvent, type StoreResolution } from './store-event-resolver';
 import {
   resolveStoreProduct,
@@ -51,6 +52,27 @@ const TRIAL_EXPIRY_BACKSTOP_MS = 24 * 60 * 60 * 1000;
 
 /** How long a store transaction is presumed to run when the event omits an expiry. */
 const DEFAULT_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Shown word for word in the app's popup, on a screen where App Review allows
+ * no mention of another place to pay. Never name the website or PayPal here.
+ */
+function activePassMessage(planCode: string, endsAt: Date | null): string {
+  const plan = planCode.charAt(0).toUpperCase() + planCode.slice(1);
+  const until = endsAt
+    ? ` until ${endsAt.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'Asia/Manila',
+      })}`
+    : '';
+  return (
+    `Your ${plan} plan is already paid for${until}. If you subscribe now, you would be ` +
+    'paying for two plans at the same time. Your current plan does not renew, so you will ' +
+    'not be charged again. You can subscribe here once it ends.'
+  );
+}
 
 /**
  * D10a — the ONLY sandbox event types an allowlisted App Review org honours.
@@ -354,6 +376,7 @@ export class StorePurchasesService {
     // §6.1 — the race: a web checkout completed between purchase-intent and
     // purchase, or an old client skipped the intent call entirely.
     await this.enforceDoubleBillingGuard(organizationId, event);
+    await this.flagPassOverlap(organizationId, event);
 
     // §5.2 — an org that grew between intent and purchase. HONOUR IT: the money
     // is already taken and cannot be returned by us. Refusing entitlement for a
@@ -573,6 +596,50 @@ export class StorePurchasesService {
         webSubscriptionId: webSub.id,
         webProvider: webSub.provider,
         webStatus: webSub.status,
+        ...event.auditMetadata,
+      },
+    });
+  }
+
+  /** The org's prepaid pass, while it still has days left. */
+  private findActivePass(organizationId: string) {
+    return this.prisma.subscription.findFirst({
+      where: {
+        organizationId,
+        status: { in: ACCESSIBLE_STATE_VALUES },
+        provider: WEB_PASS_PROVIDER,
+        planCode: { not: 'free' },
+        currentPeriodEnd: { gt: new Date() },
+      },
+      orderBy: [{ currentPeriodEnd: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  /**
+   * App versions that never ask for a purchase intent can still buy during a
+   * pass. The purchase is honoured and the pass runs out by itself (it never
+   * renews), so all that is left is telling support someone paid twice.
+   */
+  private async flagPassOverlap(
+    organizationId: string,
+    event: NormalizedStoreEvent,
+  ): Promise<void> {
+    const pass = await this.findActivePass(organizationId);
+    if (!pass) return;
+
+    this.logger.warn(
+      `Store purchase for org ${organizationId} while prepaid pass ${pass.id} is active until ${pass.currentPeriodEnd?.toISOString()}`,
+    );
+    await this.auditService.log({
+      organizationId,
+      actorType: 'system',
+      action: 'billing.iap.double_subscription_detected',
+      entityType: 'subscription',
+      entityId: pass.id,
+      metadata: {
+        webSubscriptionId: pass.id,
+        webProvider: pass.provider,
+        webStatus: pass.status,
         ...event.auditMetadata,
       },
     });
@@ -985,6 +1052,17 @@ export class StorePurchasesService {
       throw new NotFoundException('Organization not found');
     }
 
+    // A prepaid pass is already paid for and cannot be paused, so a store
+    // subscription on top of it charges twice for the same days. Checked first:
+    // it applies whoever is buying, and any member can already see the plan.
+    const pass = await this.findActivePass(organizationId);
+    if (pass) {
+      throw new ConflictException({
+        code: 'web_pass_active',
+        message: activePassMessage(pass.planCode, pass.currentPeriodEnd),
+      });
+    }
+
     // Guard 1 (§5.2). An IAP is charged to ONE person's store account and is
     // refundable only by them, but it grants the whole tenant. A non-owner
     // buying for an org they can be removed from tomorrow is a support ticket
@@ -1023,7 +1101,8 @@ export class StorePurchasesService {
     if (webSub) {
       throw new ConflictException({
         code: 'already_subscribed_elsewhere',
-        message: 'This account already has an active subscription.',
+        message:
+          'This account already has an active subscription. Subscribing again would charge you twice.',
       });
     }
 

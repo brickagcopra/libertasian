@@ -28,12 +28,11 @@ import {
   isWebPassPeriod,
   isWebPassPlan,
   WEB_PASS_CURRENCY,
+  WEB_PASS_PROVIDER,
   type WebPassPeriod,
   type WebPassPlan,
 } from './web-pass-catalog';
 
-/** `subscriptions.provider` / `payments.provider` value for website passes. */
-export const WEB_PASS_PROVIDER = 'paypal';
 export const WEB_PASS_UNAVAILABLE_CODE = 'web_pass_checkout_unavailable';
 export const WEB_PASS_ALREADY_ACTIVE_CODE = 'plan_already_active';
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/providers/auth-provider';
@@ -25,6 +25,7 @@ import {
   createPurchaseTelemetry,
   type PurchaseUnavailableReason,
 } from '../lib/purchase-telemetry';
+import { checkPurchaseIntent } from '../lib/purchase-intent';
 import { syncPurchasesWithServer } from '../lib/store-sync';
 import type { PurchasePlanOption, StoreProductId } from '../products';
 
@@ -53,6 +54,13 @@ export const PURCHASE_CONFIRMED_NOTICE = 'Your subscription is active. Thank you
  */
 export const PURCHASE_FAILED_NOTICE =
   'We could not complete that purchase. Please try again.';
+
+/** Title of the popup that explains why a second purchase is stopped. */
+export const ALREADY_PAID_TITLE = 'You already have an active plan';
+
+/** The server could not say whether this account is already paid up. */
+export const INTENT_UNKNOWN_NOTICE =
+  'We could not check your account, so nothing was charged. Please try again.';
 
 /** The restore found something — at the store, at the server, or both. */
 export const RESTORE_CONFIRMED_NOTICE = 'Your purchases have been restored.';
@@ -147,6 +155,7 @@ export interface PurchaseOptions {
  *
  * The order of operations on a purchase is the important part:
  *
+ *   0. ask OUR server whether buying now would charge twice, and stop if so;
  *   1. buy through the SDK — the STORE is what takes the money, and its
  *      `customerInfo` is what decides whether the purchase completed;
  *   2. ask OUR server to reconcile (`POST /store/sync`), which pulls the
@@ -286,6 +295,27 @@ export function usePurchaseOptions(): PurchaseOptions {
               // one state that renders a way out of it.
               'unavailable';
 
+  // Explain, once per visit, why an account paid for elsewhere sees no plans.
+  // Only the server knows the reason, and it answers only for the cases where
+  // buying again would charge twice.
+  const alreadyPaidShown = useRef(false);
+  const showAlreadyPaid = useCallback((reason: string) => {
+    alreadyPaidShown.current = true;
+    Alert.alert(ALREADY_PAID_TITLE, reason, [{ text: 'OK' }]);
+  }, []);
+
+  useEffect(() => {
+    if (effectiveOrigin !== 'elsewhere' || alreadyPaidShown.current) return;
+    let cancelled = false;
+    void checkPurchaseIntent().then((intent) => {
+      if (cancelled || alreadyPaidShown.current) return;
+      if (intent.kind === 'already_paid') showAlreadyPaid(intent.reason);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveOrigin, showAlreadyPaid]);
+
   // Report what the screen actually became, from the same values that decided
   // it. Both calls deduplicate internally, so this is safe on every render.
   useEffect(() => {
@@ -348,6 +378,19 @@ export function usePurchaseOptions(): PurchaseOptions {
       setNotice(null);
       void (async () => {
         try {
+          // The plans on screen can be older than the account: a plan bought
+          // elsewhere a minute ago is not in the cached quotas yet.
+          const intent = await checkPurchaseIntent();
+          if (intent.kind === 'already_paid') {
+            showAlreadyPaid(intent.reason);
+            await queryClient.invalidateQueries({ queryKey: quotaKeys.usage() });
+            return;
+          }
+          if (intent.kind === 'unknown') {
+            setNotice(INTENT_UNKNOWN_NOTICE);
+            return;
+          }
+
           const { customerInfo } = await buy();
           noteCustomerInfo(customerInfo);
           const storeOk = hasActiveEntitlement(customerInfo);
@@ -396,7 +439,7 @@ export function usePurchaseOptions(): PurchaseOptions {
         }
       })();
     },
-    [busy, offerings.data, reconcile, telemetry, noteCustomerInfo],
+    [busy, offerings.data, reconcile, telemetry, noteCustomerInfo, queryClient, showAlreadyPaid],
   );
 
   const restore = useCallback(() => {
