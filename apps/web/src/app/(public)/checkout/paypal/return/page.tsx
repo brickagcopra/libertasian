@@ -99,7 +99,7 @@ function PaypalReturnContent() {
               Thank you. {PLAN_NAMES[state.result.plan]} is now active on your account
               {state.result.expiresAt ? <> until <strong>{formatDate(state.result.expiresAt)}</strong></> : null}, on
               libertasian.com and in the LIBERTASIAN app. It does not renew and you will not be
-              charged again. We email an invoice for the purchase.
+              charged again.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link

@@ -9,6 +9,13 @@
   - [ ] Not yet clicked through in a browser against a sandbox PayPal app (needs Phase 3 credentials).
 - [ ] Phase 3: USER creates a PayPal REST app (developer.paypal.com > Apps & Credentials) for sandbox AND live; webhook URL https://api.libertasian.com/api/v1/web-passes/webhooks/paypal with events PAYMENT.CAPTURE.COMPLETED/PENDING/DENIED/DECLINED/REFUNDED/REVERSED. Prod .env: PAYPAL_ENV, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID, WEB_PASS_CHECKOUT_ENABLED (production refuses orders unless PAYPAL_ENV=live). Sandbox end-to-end test locally first.
   - Checked 2026-12-23: no PAYPAL_* or WEB_PASS_* values set locally or on prod; public webhook route answers at the /api/v1 URL above.
+  - [x] Sandbox end-to-end in the browser (2026-12-23, local, throwaway DB `paypal_sandbox_test`): sign-in round trip, cancel, declined card, guest card payment (Mastercard 2223000048400011) -> Edu pass for 30 days, reload grants nothing twice, second purchase 409, Edu limits correct with PAYWALL_ENFORCED_WEB=true. Fee in sandbox PHP 31.97 on 499.
+  - [x] Webhooks tested with real sandbox deliveries: REFUNDED revokes the pass (org back to Free), COMPLETED after the return grant is a no-op, repeat delivery is a no-op, tampered body 400, failed grant answers 502 and the redelivery finishes the same pass (#597). Not exercised: PENDING, DENIED, REVERSED, partial refund.
+  - Tunnel note: localhost.run never received PayPal's deliveries; `ssh -p 443 -R 0:127.0.0.1:PORT a.pinggy.io` did within seconds. Refund returned PHP 0.00 of the PayPal fee.
+  - [x] Invoice promise removed from /checkout, the return page and /pricing (no invoice is produced for passes).
+  - [ ] USER: ask the accountant what BIR requires for website passes, then build the invoice. /terms still says "we issue the invoice" for passes; /refund-policy and /contact ask buyers for an invoice number.
+  - [ ] /settings/billing wording for passes: "Cancels at period end", "Billed monthly", auto-renew payment method text; end date can differ by a day from the return page (Jan 22 vs Jan 23).
+  - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
 - [ ] Gaps to decide: store purchase double-billing guard only looks at PAYMENT_PROVIDERS (xendit/paymongo), so an app purchase on top of an active web pass leaves both active; receipt/BIR invoice email for passes; admin view of pass payments; refunds are issued in the PayPal dashboard (webhook revokes access).
 - [ ] Later: a local gateway for GCash/Maya (PayPal has none). Xendit and HitPay both declined.
 
