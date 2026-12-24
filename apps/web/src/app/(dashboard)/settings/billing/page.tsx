@@ -19,12 +19,14 @@ import {
   useInvoices,
 } from '@/features/billing/hooks/use-billing';
 import { usePlanInfoList } from '@/features/billing/hooks/use-plans';
+import { useWebPassAvailability } from '@/features/billing/hooks/use-web-passes';
 import {
   PLAN_LABELS,
   TIER_ORDER,
   formatPHP,
   subscriptionHasAccess,
   subscriptionIsPastDue,
+  subscriptionIsWebPass,
   type PlanInfo,
   type PaymentMethodDetail,
   type InvoiceDetail,
@@ -33,6 +35,7 @@ import {
   type CheckoutPreviewData,
 } from '@/features/billing/types';
 import { DunningBanner } from '@/features/billing/components/dunning-banner';
+import { businessInfo } from '@/features/homepage/server/homepage-content';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
@@ -103,6 +106,7 @@ function CurrentPlanSection() {
   const { data: subscription, isLoading } = useSubscription();
   const { data: checkoutAvailable = false, isLoading: availabilityLoading } =
     useCheckoutAvailability();
+  const { data: passesOnSale = false } = useWebPassAvailability();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
 
@@ -132,7 +136,9 @@ function CurrentPlanSection() {
   const isActive = status === 'active';
   const isPastDue = subscriptionIsPastDue(status);
   const hasAccess = subscriptionHasAccess(status);
-  const cancelPending = subscription?.cancelAtPeriodEnd ?? false;
+  const isWebPass = subscriptionIsWebPass(subscription);
+  // A pass is stored as "ends at period end", but nobody cancelled anything.
+  const cancelPending = !isWebPass && (subscription?.cancelAtPeriodEnd ?? false);
   const periodEnd = subscription?.currentPeriodEnd ?? null;
   const periodEndLabel = periodEnd ? formatLongDate(periodEnd) : null;
 
@@ -149,7 +155,7 @@ function CurrentPlanSection() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-bold">{planName}</span>
-                {isActive && !cancelPending && (
+                {(isWebPass || (isActive && !cancelPending)) && (
                   <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
                 )}
                 {cancelPending && (
@@ -160,19 +166,27 @@ function CurrentPlanSection() {
                     {status === 'grace_period' ? 'Grace period' : 'Past due'}
                   </Badge>
                 )}
-                {status && !isActive && !isPastDue && !cancelPending && (
+                {status && !isWebPass && !isActive && !isPastDue && !cancelPending && (
                   <Badge variant="secondary">{status}</Badge>
                 )}
               </div>
 
               {subscription?.billingPeriod && planCode !== 'free' && (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Billed {subscription.billingPeriod} &middot; {subscription.seats} seat{subscription.seats > 1 ? 's' : ''}
+                  {isWebPass
+                    ? `${passDays(subscription.billingPeriod)}-day website pass, paid once`
+                    : `Billed ${subscription.billingPeriod}`}{' '}
+                  &middot; {subscription.seats} seat{subscription.seats > 1 ? 's' : ''}
                 </p>
               )}
 
               {periodEndLabel && (
-                cancelPending ? (
+                isWebPass ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Active until {periodEndLabel}. It does not renew and you will not be charged
+                    again.
+                  </p>
+                ) : cancelPending ? (
                   <>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Your plan won&apos;t renew. Access ends on {periodEndLabel}.
@@ -203,17 +217,39 @@ function CurrentPlanSection() {
                   {planCode === 'free' ? 'Upgrade' : 'Change Plan'}
                 </Button>
               )}
-              {planCode !== 'free' && hasAccess && !cancelPending && (
+              {planCode !== 'free' && hasAccess && !isWebPass && !cancelPending && (
                 <Button variant="outline" onClick={() => setShowCancel(true)}>
                   Cancel
                 </Button>
               )}
             </div>
           </div>
-          {!checkoutAvailable && !availabilityLoading && planCode !== 'enterprise' && (
+          {isWebPass && (
             <p className="mt-4 text-sm text-muted-foreground">
-              Plans are purchased in the LIBERTASIAN app. To upgrade, subscribe in the app
-              on{' '}
+              To continue after your pass ends, buy another pass on the{' '}
+              <Link href="/pricing" className="underline underline-offset-2">
+                pricing page
+              </Link>{' '}
+              or subscribe in the LIBERTASIAN app. Please wait until it ends, so you do not pay
+              for two plans at once.
+            </p>
+          )}
+          {!isWebPass && !checkoutAvailable && !availabilityLoading && planCode !== 'enterprise' && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {passesOnSale && planCode === 'free' ? (
+                <>
+                  Buy a prepaid pass on the{' '}
+                  <Link href="/pricing" className="underline underline-offset-2">
+                    pricing page
+                  </Link>
+                  , or subscribe in the LIBERTASIAN app on{' '}
+                </>
+              ) : (
+                <>
+                  Plans are purchased in the LIBERTASIAN app. To upgrade, subscribe in the app
+                  on{' '}
+                </>
+              )}
               <a
                 href="https://apps.apple.com/app/id6788971669"
                 target="_blank"
@@ -955,8 +991,9 @@ function PaymentMethodsSection() {
       {!isLoading && methods && methods.length === 0 && (
         <Card>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">
-            No payment method on file. One is saved automatically when you subscribe,
-            and is used to auto-renew your plan.
+            {subscriptionIsWebPass(subscription)
+              ? 'No payment method on file. Your pass was a one-time payment, so there is nothing to renew.'
+              : 'No payment method on file. One is saved automatically when you subscribe, and is used to auto-renew your plan.'}
           </CardContent>
         </Card>
       )}
@@ -1197,11 +1234,19 @@ function InvoiceRow({ invoice }: { invoice: InvoiceDetail }) {
 
 // ---- Helpers ----
 
+/** Length of a website pass, as sold on /pricing. */
+function passDays(billingPeriod: string): number {
+  const { monthly, annual } = businessInfo.billing.webPasses.durationDays;
+  return billingPeriod === 'annual' ? annual : monthly;
+}
+
+// Manila time, like the checkout confirmation, so both show the same end date.
 function formatLongDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-PH', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'Asia/Manila',
   });
 }
 

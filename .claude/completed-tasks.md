@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-24 — Billing page wording for website passes
+- [x] Billing page: Active badge, "30-day/365-day website pass, paid once", "Active until <date>. It does not renew", no auto-renew payment method text, and a note to wait until the pass ends before buying again. Free accounts are pointed to /pricing while passes are on sale.
+- [x] Members plan card: "Website pass" and "Ends" instead of "Billed monthly" and "Renews" ("Ends" also for cancelled subscriptions). Web vitest 152/152 on billing, checkout, pricing.
+- [x] PR #599 (invoice wording, web cache directory) merged and deployed 2026-12-24 08:55Z.
+
 ## 2026-12-24 — Invoice wording and web cache directory
 - [x] PRs #597 (retryable pass grants) and #598 (no invoice promise on /checkout, return page, /pricing) merged and deployed 2026-12-24.
 - [x] /terms no longer says we issue an invoice for website passes; /refund-policy and /contact ask for the payment date and amount instead of an invoice number (Team/Enterprise still quote theirs).

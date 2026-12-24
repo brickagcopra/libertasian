@@ -14,7 +14,7 @@
   - Tunnel note: localhost.run never received PayPal's deliveries; `ssh -p 443 -R 0:127.0.0.1:PORT a.pinggy.io` did within seconds. Refund returned PHP 0.00 of the PayPal fee.
   - [x] Invoice promise removed from /checkout, the return page and /pricing (no invoice is produced for passes).
   - [ ] USER: ask the accountant what BIR requires for website passes, then build the invoice. No public page promises one for passes any more.
-  - [ ] /settings/billing wording for passes: "Cancels at period end", "Billed monthly", auto-renew payment method text; end date can differ by a day from the return page (Jan 22 vs Jan 23).
+  - [x] /settings/billing and the /settings/members plan card describe a pass as a one-time purchase (no "Billed monthly", "Cancels at period end" or auto-renew text); end date uses Manila time like the return page. Not yet viewed in a browser with a real pass.
   - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
 - [ ] Gaps to decide: store purchase double-billing guard only looks at PAYMENT_PROVIDERS (xendit/paymongo), so an app purchase on top of an active web pass leaves both active; receipt/BIR invoice email for passes; admin view of pass payments; refunds are issued in the PayPal dashboard (webhook revokes access).
 - [ ] Later: a local gateway for GCash/Maya (PayPal has none). Xendit and HitPay both declined.
