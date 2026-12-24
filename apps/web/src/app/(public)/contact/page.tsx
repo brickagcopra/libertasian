@@ -12,10 +12,10 @@ export default function ContactPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Contact</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: August 5, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 24, 2026</p>
       <p className="mt-4 text-sm text-gray-600">
         Every address on this page is monitored. If you are reporting a billing problem, include
-        the email address on the account and the invoice number.
+        the email address on the account and the date and amount of the payment.
       </p>
 
       <div className="prose prose-gray mt-10 max-w-none text-sm leading-relaxed text-gray-700">

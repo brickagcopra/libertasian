@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-24 — Invoice wording and web cache directory
+- [x] PRs #597 (retryable pass grants) and #598 (no invoice promise on /checkout, return page, /pricing) merged and deployed 2026-12-24.
+- [x] /terms no longer says we issue an invoice for website passes; /refund-policy and /contact ask for the payment date and amount instead of an invoice number (Team/Enterprise still quote theirs).
+- [x] `Dockerfile.web`: `.next/cache` exists and belongs to the runtime user, so Next's fetch cache no longer fails with EACCES.
+
 ## 2026-12-23 — Website pass grant retry (PayPal Phase 3 preparation)
 - [x] A grant that fails after the capture now answers PayPal with a 5xx so the webhook is delivered again, and a retry resumes the existing subscription row (it is unique per order) instead of failing on it. API web-passes 20/20 (jest).
 - [x] Webhook URL in the notes corrected to include /api/v1; PayPal variables added to .env.example.

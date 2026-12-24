@@ -12,7 +12,7 @@ export default function RefundPolicyPage() {
   return (
     <article className="prose prose-headings:font-serif prose-headings:tracking-tight prose-h1:text-4xl prose-h2:text-2xl mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-bold text-gray-900">Refund Policy</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: December 24, 2026</p>
       <p className="mt-4 text-sm text-gray-600">
         This policy applies to subscriptions to {businessInfo.tradeName}, operated by{' '}
         <strong>{businessInfo.legalName}</strong>. It forms part of our{' '}
@@ -156,8 +156,12 @@ export default function RefundPolicyPage() {
             address on the account, with the subject line <strong>Refund request</strong>. Include:
           </p>
           <ul>
-            <li>our invoice number, or the order number from your Google Play receipt;</li>
-            <li>the date and amount of the charge; and</li>
+            <li>the date and amount of the charge;</li>
+            <li>
+              for Google Play, the order number from your receipt; for{' '}
+              {businessInfo.billing.invoicedPlans.join(' or ')}, our invoice number (a website pass
+              needs neither); and
+            </li>
             <li>a one-line reason — it helps us fix the underlying problem.</li>
           </ul>
           <p>

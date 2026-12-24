@@ -13,7 +13,7 @@
   - [x] Webhooks tested with real sandbox deliveries: REFUNDED revokes the pass (org back to Free), COMPLETED after the return grant is a no-op, repeat delivery is a no-op, tampered body 400, failed grant answers 502 and the redelivery finishes the same pass (#597). Not exercised: PENDING, DENIED, REVERSED, partial refund.
   - Tunnel note: localhost.run never received PayPal's deliveries; `ssh -p 443 -R 0:127.0.0.1:PORT a.pinggy.io` did within seconds. Refund returned PHP 0.00 of the PayPal fee.
   - [x] Invoice promise removed from /checkout, the return page and /pricing (no invoice is produced for passes).
-  - [ ] USER: ask the accountant what BIR requires for website passes, then build the invoice. /terms still says "we issue the invoice" for passes; /refund-policy and /contact ask buyers for an invoice number.
+  - [ ] USER: ask the accountant what BIR requires for website passes, then build the invoice. No public page promises one for passes any more.
   - [ ] /settings/billing wording for passes: "Cancels at period end", "Billed monthly", auto-renew payment method text; end date can differ by a day from the return page (Jan 22 vs Jan 23).
   - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
 - [ ] Gaps to decide: store purchase double-billing guard only looks at PAYMENT_PROVIDERS (xendit/paymongo), so an app purchase on top of an active web pass leaves both active; receipt/BIR invoice email for passes; admin view of pass payments; refunds are issued in the PayPal dashboard (webhook revokes access).
