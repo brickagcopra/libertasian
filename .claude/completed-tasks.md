@@ -1,5 +1,9 @@
 # Completed Tasks
 
+## 2026-12-23 — Website pass grant retry (PayPal Phase 3 preparation)
+- [x] A grant that fails after the capture now answers PayPal with a 5xx so the webhook is delivered again, and a retry resumes the existing subscription row (it is unique per order) instead of failing on it. API web-passes 20/20 (jest).
+- [x] Webhook URL in the notes corrected to include /api/v1; PayPal variables added to .env.example.
+
 ## 2026-12-23 — Website pass checkout, web half (PayPal Phase 2, PR #595, deployed 2026-12-24 01:07Z)
 - /checkout Pay button driven by the API availability flag (public endpoint), sign-in round trip, PayPal redirect (host-checked), cancel notice.
 - /checkout/paypal/return confirms the capture: granted / pending / declined / retry / invalid states.

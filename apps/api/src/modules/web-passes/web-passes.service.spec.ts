@@ -41,7 +41,7 @@ function completedCapture(over: Partial<PaypalCapture> = {}): PaypalCapture {
   };
 }
 
-function setup(opts: { config?: Row; payment?: Row | null; paidPlan?: Row | null } = {}) {
+function setup(opts: { config?: Row; payment?: Row | null; paidPlan?: Row | null; unfinishedGrant?: Row } = {}) {
   const config: Row = {
     WEB_PASS_CHECKOUT_ENABLED: true,
     NODE_ENV: 'test',
@@ -72,8 +72,15 @@ function setup(opts: { config?: Row; payment?: Row | null; paidPlan?: Row | null
     },
     subscription: {
       findFirst: jest.fn().mockResolvedValue(opts.paidPlan ?? null),
-      findUnique: jest.fn().mockResolvedValue({ id: 'sub-1', status: 'cancelling', currentPeriodEnd: new Date('2027-01-22') }),
-      create: jest.fn().mockResolvedValue({ id: 'sub-1' }),
+      // By id: the granted pass. By providerSubscriptionId: an earlier, unfinished grant.
+      findUnique: jest.fn().mockImplementation(({ where }: { where: Row }) =>
+        Promise.resolve(
+          where['id']
+            ? { id: 'sub-1', status: 'cancelling', currentPeriodEnd: new Date('2027-01-22') }
+            : (opts.unfinishedGrant ?? null),
+        ),
+      ),
+      create: jest.fn().mockImplementation(({ data }: { data: Row }) => Promise.resolve({ id: 'sub-1', ...data })),
     },
   };
   const paypal = {
@@ -220,6 +227,39 @@ describe('WebPassesService.handleWebhookEvent', () => {
     const { service, prisma } = setup();
     await expect(service.handleWebhookEvent(completedEvent)).resolves.toBe('granted');
     expect(prisma.subscription.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws when the grant fails, so PayPal delivers again', async () => {
+    const { service, lifecycle, getPayment } = setup();
+    lifecycle.executeTransition.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.handleWebhookEvent(completedEvent)).rejects.toMatchObject({ status: 502 });
+    expect(getPayment()?.['status']).toBe('processing');
+  });
+
+  it.each([
+    ['provisioning', [SubscriptionAction.ACTIVATE, SubscriptionAction.REQUEST_CANCEL]],
+    ['active', [SubscriptionAction.REQUEST_CANCEL]],
+    ['cancelling', []],
+  ])('resumes an unfinished grant left in %s', async (status, expected) => {
+    const end = new Date('2027-01-22');
+    const { service, prisma, lifecycle, getPayment } = setup({
+      payment: makePayment({ status: 'processing', subscriptionId: 'sub-1' }),
+      unfinishedGrant: { id: 'sub-1', status, currentPeriodEnd: end },
+    });
+    await expect(service.handleWebhookEvent(completedEvent)).resolves.toBe('granted');
+    expect(prisma.subscription.create).not.toHaveBeenCalled();
+    expect(lifecycle.executeTransition.mock.calls.map((c: [{ action: string }]) => c[0].action)).toEqual(expected);
+    expect(getPayment()?.['status']).toBe('succeeded');
+  });
+
+  it('acknowledges a mismatched payment without granting', async () => {
+    const { service, prisma } = setup();
+    const event = {
+      ...completedEvent,
+      resource: { ...completedEvent.resource, amount: { value: '1.00', currency_code: 'PHP' } },
+    };
+    await expect(service.handleWebhookEvent(event)).resolves.toBe('rejected');
+    expect(prisma.subscription.create).not.toHaveBeenCalled();
   });
 
   it('ignores a repeat delivery after the grant', async () => {
