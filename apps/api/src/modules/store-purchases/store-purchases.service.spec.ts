@@ -760,6 +760,36 @@ describe('StorePurchasesService', () => {
     });
   });
 
+  it('honours a store purchase made during a prepaid pass and flags the overlap', async () => {
+    prisma.subscription.findFirst.mockImplementation(
+      async (args: { where: { provider?: unknown } }) =>
+        args.where.provider === 'paypal'
+          ? {
+              id: 'pass-1',
+              provider: 'paypal',
+              planCode: 'pro',
+              status: SubscriptionState.CANCELLING,
+              currentPeriodEnd: new Date('2027-01-22T17:00:00Z'),
+            }
+          : null,
+    );
+
+    const result = await service.handleStoreEvent(evt());
+
+    expect(result.status).toBe('processed');
+    expect(prisma.subscription.create).toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'billing.iap.double_subscription_detected',
+        entityId: 'pass-1',
+      }),
+    );
+    // The pass is left alone: it already ends by itself.
+    expect(lifecycle.executeTransition).not.toHaveBeenCalledWith(
+      expect.objectContaining({ subscriptionId: 'pass-1' }),
+    );
+  });
+
   // ======================================================================
   // §5.2 — the org grant rule
   // ======================================================================
@@ -833,10 +863,61 @@ describe('StorePurchasesService', () => {
     });
 
     it('409 already_subscribed_elsewhere when a web subscription is live (§6.1)', async () => {
-      prisma.subscription.findFirst.mockResolvedValue({ id: 'web-sub-1', provider: 'xendit' });
+      prisma.subscription.findFirst.mockImplementation(
+        async (args: { where: { provider?: { in?: string[] } } }) =>
+          args.where.provider?.in?.includes('xendit')
+            ? { id: 'web-sub-1', provider: 'xendit' }
+            : null,
+      );
 
       await expect(service.createPurchaseIntent(ORG_ID, USER_ID)).rejects.toMatchObject({
         response: { code: 'already_subscribed_elsewhere' },
+      });
+    });
+
+    describe('while a prepaid pass is active', () => {
+      const pass = {
+        id: 'pass-1',
+        provider: 'paypal',
+        planCode: 'pro',
+        // Already the 23rd in Manila.
+        currentPeriodEnd: new Date('2027-01-22T17:00:00Z'),
+      };
+
+      beforeEach(() => {
+        prisma.subscription.findFirst.mockImplementation(
+          async (args: { where: { provider?: unknown } }) =>
+            args.where.provider === 'paypal' ? pass : null,
+        );
+      });
+
+      it('409s web_pass_active and explains why, with the Manila end date', async () => {
+        const err = await service.createPurchaseIntent(ORG_ID, USER_ID).catch((e: unknown) => e);
+        expect(err).toMatchObject({ status: 409, response: { code: 'web_pass_active' } });
+        const { message } = (err as { response: { message: string } }).response;
+        expect(message).toContain('Your Pro plan is already paid for until January 23, 2027.');
+        expect(message).toContain('paying for two plans at the same time');
+        // The app shows this on the purchase screen (Guideline 3.1.1).
+        expect(message).not.toMatch(/website|web\b|paypal|libertasian\.com/i);
+      });
+
+      it('answers it before the multi-member refusal', async () => {
+        prisma.organizationMember.count.mockResolvedValue(2);
+        await expect(service.createPurchaseIntent(ORG_ID, USER_ID)).rejects.toMatchObject({
+          response: { code: 'web_pass_active' },
+        });
+      });
+
+      it('only counts a pass that has days left', async () => {
+        await service.createPurchaseIntent(ORG_ID, USER_ID).catch(() => undefined);
+        expect(prisma.subscription.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              provider: 'paypal',
+              currentPeriodEnd: { gt: expect.any(Date) },
+            }),
+          }),
+        );
       });
     });
 

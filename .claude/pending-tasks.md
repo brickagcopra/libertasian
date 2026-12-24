@@ -16,7 +16,8 @@
   - [ ] USER: ask the accountant what BIR requires for website passes, then build the invoice. No public page promises one for passes any more.
   - [x] /settings/billing and the /settings/members plan card describe a pass as a one-time purchase (no "Billed monthly", "Cancels at period end" or auto-renew text); end date uses Manila time like the return page. Not yet viewed in a browser with a real pass.
   - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
-- [ ] Gaps to decide: store purchase double-billing guard only looks at PAYMENT_PROVIDERS (xendit/paymongo), so an app purchase on top of an active web pass leaves both active; receipt/BIR invoice email for passes; admin view of pass payments; refunds are issued in the PayPal dashboard (webhook revokes access).
+- [ ] Gaps to decide: receipt/BIR invoice email for passes; admin view of pass payments; refunds are issued in the PayPal dashboard (webhook revokes access).
+- [ ] Next app release (iOS + Android): ships the popup and the server check before the store sheet. Test on a device with an account that holds a pass. Until then installed versions only hide the plans once they have refreshed the account.
 - [ ] Later: a local gateway for GCash/Maya (PayPal has none). Xendit and HitPay both declined.
 
 ## Billing: app stores only (decided 2026-12-13, PR #585)

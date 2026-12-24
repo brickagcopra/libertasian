@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-24 — No app purchase while a website pass is active
+- [x] API: `POST /store/purchase-intent` answers 409 `web_pass_active` with the popup text (plan, Manila end date, why). A store purchase that still arrives during a pass is honoured and audited as `billing.iap.double_subscription_detected`.
+- [x] App: asks the server before opening the store sheet; popup explains the reason, also once when a pass holder opens the plans screen. If the server cannot answer, nothing is charged and the user is asked to try again.
+- [x] PR #600 (billing page wording for passes) merged and deployed 2026-12-24 09:20Z.
+
 ## 2026-12-24 — Billing page wording for website passes
 - [x] Billing page: Active badge, "30-day/365-day website pass, paid once", "Active until <date>. It does not renew", no auto-renew payment method text, and a note to wait until the pass ends before buying again. Free accounts are pointed to /pricing while passes are on sale.
 - [x] Members plan card: "Website pass" and "Ends" instead of "Billed monthly" and "Renews" ("Ends" also for cancelled subscriptions). Web vitest 152/152 on billing, checkout, pricing.

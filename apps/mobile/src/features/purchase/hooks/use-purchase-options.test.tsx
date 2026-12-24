@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { createElement, type ReactNode } from 'react';
@@ -10,6 +10,8 @@ import { mobileAnalytics } from '@/lib/analytics';
 import { offeringKeys, offeringsQueryOptions } from './use-offerings';
 
 import {
+  ALREADY_PAID_TITLE,
+  INTENT_UNKNOWN_NOTICE,
   PURCHASE_CONFIRMED_NOTICE,
   PURCHASE_FAILED_NOTICE,
   MANAGE_FAILED_NOTICE,
@@ -31,6 +33,7 @@ const mockPurchaseStoreProduct = jest.fn();
 const mockGetCustomerInfo = jest.fn();
 const mockShowManageSubscriptions = jest.fn();
 const mockOpenStoreAccountPage = jest.fn();
+const mockCheckPurchaseIntent = jest.fn();
 
 /** A `CustomerInfo` the store considers entitled. */
 const ENTITLED = { entitlements: { active: { pro: { isActive: true } } } };
@@ -58,6 +61,11 @@ jest.mock('../lib/purchases-sdk', () => ({
     jest.requireActual('../lib/purchases-sdk').hasActiveEntitlement(info),
   subscriptionOrigin: (info: unknown, platform: string) =>
     jest.requireActual('../lib/purchases-sdk').subscriptionOrigin(info, platform),
+}));
+
+// `purchase-intent.test.ts` covers how the server's answers map to these.
+jest.mock('../lib/purchase-intent', () => ({
+  checkPurchaseIntent: () => mockCheckPurchaseIntent(),
 }));
 
 jest.mock('@/lib/store-account-page', () => ({
@@ -148,6 +156,7 @@ describe('usePurchaseOptions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockConfigurePurchases.mockResolvedValue(true);
+    mockCheckPurchaseIntent.mockResolvedValue({ kind: 'allowed' });
     mockGetOfferings.mockResolvedValue({
       current: { availablePackages: [pkg(MONTHLY)] },
     });
@@ -908,6 +917,68 @@ describe('usePurchaseOptions', () => {
   });
 
   // ---- returning subscribers: manage or cancel, never buy a second plan ----
+
+  describe('an account that is already paid up', () => {
+    const REASON = 'Your Pro plan is already paid for until January 23, 2027.';
+    let alert: jest.SpyInstance;
+
+    beforeEach(() => {
+      alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    });
+    afterEach(() => alert.mockRestore());
+
+    it('stops the purchase before the store sheet and explains why', async () => {
+      // Plans are on screen because the cached quotas predate the pass.
+      const { result } = await renderReady();
+      mockCheckPurchaseIntent.mockResolvedValue({ kind: 'already_paid', reason: REASON });
+      get.mockResolvedValue(ENTITLED_QUOTAS);
+
+      await act(async () => result.current.purchase(MONTHLY));
+
+      expect(mockPurchasePackage).not.toHaveBeenCalled();
+      expect(alert).toHaveBeenCalledWith(ALREADY_PAID_TITLE, REASON, expect.any(Array));
+      // The refreshed account replaces the plans, without a second popup.
+      await waitFor(() => expect(result.current.subscriptionOrigin).toBe('elsewhere'));
+      expect(result.current.busy).toBe(false);
+      expect(alert).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains it once when the screen opens', async () => {
+      get.mockResolvedValue(ENTITLED_QUOTAS);
+      mockCheckPurchaseIntent.mockResolvedValue({ kind: 'already_paid', reason: REASON });
+      const { rerender } = renderHook(() => usePurchaseOptions(), { wrapper });
+
+      await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+      rerender(undefined);
+      expect(alert).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no popup for a plan the server gives no reason for', async () => {
+      // A subscription from the other platform's store.
+      get.mockResolvedValue(ENTITLED_QUOTAS);
+      const { result } = renderHook(() => usePurchaseOptions(), { wrapper });
+      await waitFor(() => expect(result.current.subscriptionOrigin).toBe('elsewhere'));
+      await waitFor(() => expect(mockCheckPurchaseIntent).toHaveBeenCalled());
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it('does not ask, or interrupt, a free account that is only looking', async () => {
+      await renderReady();
+      expect(mockCheckPurchaseIntent).not.toHaveBeenCalled();
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it('charges nothing when the server cannot answer', async () => {
+      const { result } = await renderReady();
+      mockCheckPurchaseIntent.mockResolvedValue({ kind: 'unknown' });
+
+      await act(async () => result.current.purchase(MONTHLY));
+
+      expect(mockPurchasePackage).not.toHaveBeenCalled();
+      expect(result.current.notice).toBe(INTENT_UNKNOWN_NOTICE);
+      expect(result.current.busy).toBe(false);
+    });
+  });
 
   describe('hasSubscription and manageSubscription', () => {
     const originalOS = Platform.OS;

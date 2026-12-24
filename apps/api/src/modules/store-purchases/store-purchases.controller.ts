@@ -25,8 +25,8 @@ export class StorePurchasesController {
    *
    * Returns the App User ID the client must `logIn()` with (D11) and the
    * products it may offer. Returns `403 not_billing_owner`,
-   * `409 multi_member_org` or `409 already_subscribed_elsewhere` when the org
-   * must not buy — see §5.2 and §6.1.
+   * `409 multi_member_org`, `409 already_subscribed_elsewhere` or
+   * `409 web_pass_active` (its message is the popup text) when the org must not buy — see §5.2 and §6.1.
    */
   @Post('purchase-intent')
   @ApiOperation({ summary: 'Check whether this org may start a store purchase' })

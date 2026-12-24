@@ -61,3 +61,6 @@ export function isWebPassPlan(value: unknown): value is WebPassPlan {
 export function isWebPassPeriod(value: unknown): value is WebPassPeriod {
   return typeof value === 'string' && (WEB_PASS_PERIODS as readonly string[]).includes(value);
 }
+
+/** `subscriptions.provider` / `payments.provider` value for website passes. */
+export const WEB_PASS_PROVIDER = 'paypal';
