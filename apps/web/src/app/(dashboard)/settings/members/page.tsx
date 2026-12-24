@@ -26,7 +26,7 @@ import {
 } from '@/features/settings/hooks/use-rbac';
 import { useSubscription } from '@/features/billing/hooks/use-subscription';
 import { useQuotaUsage } from '@/features/billing/hooks/use-quotas';
-import { PLAN_LABELS } from '@/features/billing/types';
+import { PLAN_LABELS, subscriptionIsWebPass } from '@/features/billing/types';
 import { PermissionGate } from '@/components/layout/permission-gate';
 import { PlatformAdminGate } from '@/components/layout/platform-admin-gate';
 import type {
@@ -663,6 +663,7 @@ function TeamStatsCard({
   const isLoading = subLoading || quotaLoading || membersLoading;
   const planCode = subscription?.planCode ?? 'free';
   const planName = PLAN_LABELS[planCode] ?? planCode;
+  const isWebPass = subscriptionIsWebPass(subscription);
   const seats = subscription?.seats ?? 1;
 
   // Get team_members_allowed from quota data
@@ -732,13 +733,15 @@ function TeamStatsCard({
         {subscription?.billingPeriod && planCode !== 'free' && (
           <div className="text-right">
             <p className="text-xs text-muted-foreground">
-              Billed {subscription.billingPeriod}
+              {isWebPass ? 'Website pass' : `Billed ${subscription.billingPeriod}`}
             </p>
             {subscription.currentPeriodEnd && (
               <p className="text-xs text-muted-foreground">
-                Renews {new Date(subscription.currentPeriodEnd).toLocaleDateString('en-PH', {
+                {isWebPass || subscription.cancelAtPeriodEnd ? 'Ends' : 'Renews'}{' '}
+                {new Date(subscription.currentPeriodEnd).toLocaleDateString('en-PH', {
                   month: 'short',
                   day: 'numeric',
+                  timeZone: 'Asia/Manila',
                 })}
               </p>
             )}

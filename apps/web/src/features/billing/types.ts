@@ -5,6 +5,8 @@
 export interface SubscriptionDetail {
   id: string;
   planCode: string;
+  /** Who took the payment; `paypal` is a prepaid website pass. */
+  provider?: string | null;
   status: string;
   billingPeriod: string;
   currentPeriodStart: string | null;
@@ -23,6 +25,17 @@ export interface SubscriptionResponse {
 }
 
 // ─── Subscription Status Helpers ───────────────────────────
+
+/**
+ * A prepaid website pass: paid once through PayPal, never renewed. The API
+ * stores it as a subscription already set to end (`cancelling`), so without
+ * this check it reads like a cancelled recurring plan.
+ */
+export function subscriptionIsWebPass(
+  subscription: { provider?: string | null } | undefined | null,
+): boolean {
+  return subscription?.provider === 'paypal';
+}
 
 /**
  * Statuses where the subscription still grants access to paid features.

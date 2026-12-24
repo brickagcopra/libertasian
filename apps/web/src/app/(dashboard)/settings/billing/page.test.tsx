@@ -11,6 +11,7 @@ import { render, screen } from '@testing-library/react';
 // Mutable fixtures — reset in beforeEach, varied per test.
 type Sub = {
   planCode: string;
+  provider?: string;
   status: string;
   billingPeriod: string;
   currentPeriodEnd: string | null;
@@ -31,6 +32,7 @@ let mockSubscription: Sub = null;
 let mockMethods: Array<Record<string, unknown>> = [];
 let mockPlans: MockPlanInfo[] = [];
 let mockCheckoutAvailable = true;
+let mockPassesOnSale = false;
 
 vi.mock('@/features/billing/hooks/use-subscription', () => ({
   useSubscription: () => ({ data: mockSubscription, isLoading: false }),
@@ -39,6 +41,10 @@ vi.mock('@/features/billing/hooks/use-subscription', () => ({
 
 vi.mock('@/features/billing/hooks/use-plans', () => ({
   usePlanInfoList: () => ({ plans: mockPlans, isLoading: false }),
+}));
+
+vi.mock('@/features/billing/hooks/use-web-passes', () => ({
+  useWebPassAvailability: () => ({ data: mockPassesOnSale }),
 }));
 
 const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
@@ -93,6 +99,7 @@ describe('BillingPage — recurring subscription UI', () => {
     mockMethods = [];
     mockPlans = [];
     mockCheckoutAvailable = true;
+    mockPassesOnSale = false;
     window.history.replaceState(null, '', '/settings/billing');
   });
 
@@ -138,6 +145,64 @@ describe('BillingPage — recurring subscription UI', () => {
       expect(screen.getByText(/won.t renew/i)).toBeInTheDocument();
       expect(screen.getByText(/subscribe again/i)).toBeInTheDocument();
       expect(screen.queryByText(/renews automatically on/i)).not.toBeInTheDocument();
+    });
+  });
+
+  // A pass is stored as status 'cancelling' + cancelAtPeriodEnd, but it is a
+  // one-time purchase: nothing was cancelled and nothing recurs.
+  describe('prepaid website pass', () => {
+    const pass: NonNullable<Sub> = {
+      ...activeSub,
+      planCode: 'edu',
+      provider: 'paypal',
+      status: 'cancelling',
+      cancelAtPeriodEnd: true,
+      // 17:00Z is already the next day in Manila.
+      currentPeriodEnd: '2027-01-22T17:00:00Z',
+    };
+
+    beforeEach(() => {
+      mockSubscription = pass;
+      mockCheckoutAvailable = false;
+    });
+
+    it('describes a one-time pass, not a cancelled subscription', () => {
+      render(<BillingPage />);
+      expect(screen.getByText('Active')).toBeInTheDocument();
+      expect(screen.getByText(/30-day website pass, paid once/i)).toBeInTheDocument();
+      expect(screen.getByText(/active until january 23, 2027.*does not renew/i)).toBeInTheDocument();
+      expect(screen.queryByText(/cancels at period end/i)).not.toBeInTheDocument();
+      expect(screen.queryByText('cancelling')).not.toBeInTheDocument();
+      expect(screen.queryByText(/billed monthly/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/auto-renew/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^cancel$/i })).not.toBeInTheDocument();
+    });
+
+    it('shows the annual pass length', () => {
+      mockSubscription = { ...pass, billingPeriod: 'annual' };
+      render(<BillingPage />);
+      expect(screen.getByText(/365-day website pass/i)).toBeInTheDocument();
+    });
+
+    it('warns against buying a second plan before the pass ends', () => {
+      render(<BillingPage />);
+      expect(screen.getByText(/wait until it ends/i)).toBeInTheDocument();
+      expect(screen.queryByText(/to upgrade, subscribe in the app/i)).not.toBeInTheDocument();
+    });
+
+    it('keeps the cancelled wording for a store subscription', () => {
+      mockSubscription = { ...pass, provider: 'app_store' };
+      render(<BillingPage />);
+      expect(screen.getByText(/cancels at period end/i)).toBeInTheDocument();
+      expect(screen.getByText(/billed monthly/i)).toBeInTheDocument();
+    });
+
+    it('offers passes to free accounts only while they are on sale', () => {
+      mockSubscription = null;
+      mockPassesOnSale = true;
+      render(<BillingPage />);
+      expect(screen.getByText(/buy a prepaid pass/i)).toBeInTheDocument();
+      expect(screen.queryByText(/plans are purchased in the libertasian app/i)).not.toBeInTheDocument();
     });
   });
 
