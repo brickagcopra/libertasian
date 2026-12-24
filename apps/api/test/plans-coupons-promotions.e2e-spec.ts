@@ -20,6 +20,33 @@ describe('Plans, Coupons & Promotions (E2E)', () => {
   });
 
   // ═══════════════════════════════════════════════════════════
+  // WEBSITE PASS SALES
+  // ═══════════════════════════════════════════════════════════
+
+  describe('Admin website pass sales', () => {
+    const invoice = '/api/v1/admin/web-passes/sales/33333333-3333-4333-8333-333333333333/invoice';
+
+    it('should refuse signed-out requests', async () => {
+      await request(app.getHttpServer()).get('/api/v1/admin/web-passes/sales').expect(401);
+    });
+
+    it('should refuse users without admin:billing', async () => {
+      const user = await createAuthenticatedUser(app, {
+        email: `pass-sales-noadmin-${Date.now()}@test.com`,
+      });
+      const auth = { Authorization: `Bearer ${user.accessToken}` };
+
+      await request(app.getHttpServer()).get('/api/v1/admin/web-passes/sales').set(auth).expect(403);
+      await request(app.getHttpServer())
+        .put(invoice)
+        .set(auth)
+        .send({ invoiceNumber: '1', invoiceDate: '2026-12-24' })
+        .expect(403);
+      await request(app.getHttpServer()).delete(invoice).set(auth).expect(403);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════
   // PLANS
   // ═══════════════════════════════════════════════════════════
 

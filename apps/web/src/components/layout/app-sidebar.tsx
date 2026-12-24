@@ -48,6 +48,7 @@ import {
   HeartPulseIcon,
   CopyIcon,
   CreditCardIcon,
+  ReceiptIcon,
   TicketIcon,
   MegaphoneIcon,
   PlayCircleIcon,
@@ -161,6 +162,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   // 8 — Business surfaces
   { href: '/admin/plans', label: 'Plans', icon: CreditCardIcon },
   { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCardIcon },
+  { href: '/admin/pass-sales', label: 'Pass Sales', icon: ReceiptIcon },
   { href: '/admin/users', label: 'Users', icon: UsersIcon },
   { href: '/admin/account-sharing', label: 'Account Sharing', icon: ShieldIcon },
   { href: '/admin/coupons', label: 'Coupons', icon: TicketIcon },
