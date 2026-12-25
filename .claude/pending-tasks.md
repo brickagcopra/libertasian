@@ -1,9 +1,10 @@
 # Pending Tasks
 
 ## Website passes via PayPal (account opened 2026-12-23, PR #592)
-- [ ] USER (CEO, the account representative): fix the PayPal business name to exactly "LIBERTASIAN INC." (Account Settings > Business information).
+- [x] USER (CEO, the account representative): fix the PayPal business name to exactly "LIBERTASIAN INC." (Account Settings > Business information). Confirmed by the user 2026-12-24.
 - [ ] USER (CEO), optional: Lift Limits (https://www.paypal.com/unifiedsettings/liftLimits). Limits seen 2026-12-24 do not block passes: receiving and balance unlimited, withdrawal PHP 2M a month, sending PHP 246k a year.
-- [ ] USER (CEO): link the LIBERTASIAN INC. bank account and confirm the two test deposits.
+- [x] Bank account linked (confirmed by the user 2026-12-24).
+- [ ] Waiting for PayPal to approve the account.
 - [x] Phase 1 (API) built: `apps/api/src/modules/web-passes` — PayPal Orders v2 client (redirect flow, no JS SDK so CSP unchanged), `POST /web-passes/orders` {plan, period} -> approveUrl, `POST /web-passes/orders/:orderId/capture` -> grants pass, `GET /web-passes/availability`, public `POST /web-passes/webhooks/paypal` (verified via PayPal verify-webhook-signature; CAPTURE.COMPLETED grants, REFUNDED/REVERSED revokes). Pass = subscription provider 'paypal', providerSubscriptionId `paypal_pass:<orderId>`, ACTIVATE then REQUEST_CANCEL so the lifecycle processor expires it at period end (Free fallback + expiry email). Payment row provider 'paypal', paymentType one_time, metadata.kind 'web_pass'. Refuses if org has any accessible non-free plan (409 plan_already_active). Prices in `web-pass-catalog.ts` must match web `storePrices.*.appStore`.
 - [x] Phase 2 (web) built + deployed (PR #595, prod 2026-12-24): /checkout `PayButton` reads public `GET /web-passes/availability` (now its own unguarded controller); signed out -> "Sign in to pay" -> /login?from=/checkout?…; signed in -> POST /web-passes/orders -> redirect only to an https *.paypal.com approveUrl; 409 plan_already_active and 503 handled; `cancelled=1` notice; register link carries ?from= back to checkout. `/checkout/paypal/return` (auth-only, middleware keeps ?token= through login) captures once -> granted / pending (Check again re-captures; API is idempotent) / declined / retry / invalid. Static `webPasses.checkoutOpen` removed.
   - [ ] Not yet clicked through in a browser against a sandbox PayPal app (needs Phase 3 credentials).
@@ -14,8 +15,10 @@
   - Tunnel note: localhost.run never received PayPal's deliveries; `ssh -p 443 -R 0:127.0.0.1:PORT a.pinggy.io` did within seconds. Refund returned PHP 0.00 of the PayPal fee.
   - [x] Invoice promise removed from /checkout, the return page and /pricing (no invoice is produced for passes).
   - [ ] USER: ask the accountant (research 2026-12-24, RR 7-2024 Sec. 6 and RR 11-2025 Sec. 4, read from third-party copies): are we micro (all gross sales under PHP 3M, app stores included)? Do we hold an ATP and unused registered invoices? May a scan of the paper invoice be emailed? Percentage tax/exempt breakdown? How are refunds documented? Plan: printed invoices by hand, recorded in Admin > Pass Sales. No invoice software (it would need BIR registration first).
-  - [ ] BIR Certificate of Registration must be displayed on the website (RR 7-2024 Sec. 5(H)); not there today. USER: provide a copy that may be public.
-  - [ ] Look at Admin > Pass Sales once, signed in as an admin (deployed 2026-12-25, not yet viewed in a browser).
+  - [ ] Merge + deploy the BIR Registration Seal Badge in the public footer (web only). RMC 38-2026 lets the badge stand in for the certificate; the grace period reportedly ended 2026-10-31.
+  - [ ] Show the same badge in the mobile app (the circular also names applications); goes with the next app release. Ask the accountant whether the store listings need it.
+  - [ ] USER: get the registered invoices from the Philippines: a photo of one blank invoice and the ATP, to check they are BIR-registered invoices and not only official receipts.
+  - [x] Admin > Pass Sales viewed on prod by the user (2026-12-24).
   - [x] /settings/billing and the /settings/members plan card describe a pass as a one-time purchase (no "Billed monthly", "Cancels at period end" or auto-renew text); end date uses Manila time like the return page. Not yet viewed in a browser with a real pass.
   - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
 - [ ] Gaps to decide: receipt email for passes; refunds are issued in the PayPal dashboard (webhook revokes access).

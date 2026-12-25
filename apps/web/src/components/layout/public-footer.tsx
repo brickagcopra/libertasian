@@ -1,5 +1,7 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
+import birBadge from '@/assets/bir-registration-seal-badge.webp';
 import {
   businessInfo,
   getHomepageContent,
@@ -84,6 +86,28 @@ export async function PublicFooter() {
                 {content.footer.contactEmail}
               </a>
             </address>
+
+            {/*
+              BIR Registration Seal Badge (RMC 38-2026), shown in place of the
+              full certificate, which carries the TIN. It must stay unaltered,
+              readable and scannable: no recolor, crop, opacity or resizing
+              below what a phone camera can read.
+            */}
+            <a
+              href={businessInfo.birVerifyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 block max-w-[360px]"
+            >
+              <Image
+                src={birBadge}
+                width={1080}
+                height={355}
+                unoptimized
+                alt={`BIR Registration Seal Badge of ${businessInfo.legalName}. Opens the BIR verification page.`}
+                className="h-auto w-full"
+              />
+            </a>
 
             {/*
               Scan-to-install for the iOS (live 2026-08-28) and Android (live

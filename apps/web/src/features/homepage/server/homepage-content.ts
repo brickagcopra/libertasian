@@ -23,6 +23,8 @@ export const businessInfo = {
   /** Consumer-facing product name. Not the legal entity. */
   tradeName: 'LIBERTASIAN',
   foundedYear: 2026,
+  /** Where the QR code on the BIR Registration Seal Badge points. */
+  birVerifyUrl: 'https://verify.bir.gov.ph/correspondence/421feffbc8dd494da5f237e047ddbe55',
   address: {
     street: '25X Sunbird Street, Southview Homes Subdivision',
     city: 'Cagayan de Oro City',

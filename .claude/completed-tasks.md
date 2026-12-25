@@ -1,5 +1,8 @@
 # Completed Tasks
 
+## 2026-12-24 — BIR Registration Seal Badge on the website
+- [x] The badge from the certificate is in the footer of every public page, unaltered, and links to the BIR verification page. The QR code decodes from the published image. The full certificate is not published.
+
 ## 2026-12-25 — Pass Sales and accounting fix deployed
 - [x] PR #602 (API with migration, then web) and PR #603 (API) merged and deployed; accounting fix live 2026-12-25 01:34Z.
 - [x] Deploy workflows pin `prisma@6.19.2` for `migrate deploy` (unpinned npx fetched v8, which cannot run these migrations).

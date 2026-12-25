@@ -45,6 +45,17 @@ describe('PublicFooter', () => {
     expect(screen.getByText(DEFAULT_HOMEPAGE_CONTENT.disclaimer)).toBeInTheDocument();
   });
 
+  it('shows the BIR registration badge and links it to the BIR verification page', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('boom')) as unknown as typeof fetch;
+    render(await PublicFooter());
+
+    const badge = screen.getByRole('img', { name: /BIR Registration Seal Badge of LIBERTASIAN INC\./ });
+    expect(badge.closest('a')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^https:\/\/verify\.bir\.gov\.ph\/correspondence\/[0-9a-f]{32}$/),
+    );
+  });
+
   it('renders the App Store QR as a link to the listing', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('boom')) as unknown as typeof fetch;
     render(await PublicFooter());
