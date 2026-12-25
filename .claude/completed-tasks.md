@@ -1,5 +1,9 @@
 # Completed Tasks
 
+## 2026-12-25 — Pass Sales and accounting fix deployed
+- [x] PR #602 (API with migration, then web) and PR #603 (API) merged and deployed; accounting fix live 2026-12-25 01:34Z.
+- [x] Deploy workflows pin `prisma@6.19.2` for `migrate deploy` (unpinned npx fetched v8, which cannot run these migrations).
+
 ## 2026-12-24 — Accounting actions failed for every admin
 - [x] Posting and voiding journal entries and closing periods always failed: `@CurrentUser('id')` ignores its argument, so the service got the whole user instead of the id. The controller now uses `user.sub`.
 - [x] Request-level tests added (the old ones called the handlers directly and missed it). Checked on a throwaway Postgres: the old input is rejected by Prisma, the new one posts, voids, closes and writes the audit rows.
