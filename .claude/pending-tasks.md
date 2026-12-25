@@ -19,7 +19,7 @@
   - [x] /settings/billing and the /settings/members plan card describe a pass as a one-time purchase (no "Billed monthly", "Cancels at period end" or auto-renew text); end date uses Manila time like the return page. Not yet viewed in a browser with a real pass.
   - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
 - [ ] Gaps to decide: receipt email for passes; refunds are issued in the PayPal dashboard (webhook revokes access).
-- [ ] Bug to confirm: `accounting.controller.ts` uses `@CurrentUser('id')`, but the decorator ignores its argument and returns the whole user, so posting/voiding journal entries and closing periods likely get an object instead of an id.
+- [ ] Merge + deploy the accounting fix (API only, no migration).
 - [ ] Next app release (iOS + Android): ships the popup and the server check before the store sheet. Test on a device with an account that holds a pass. Until then installed versions only hide the plans once they have refreshed the account.
 - [ ] Later: a local gateway for GCash/Maya (PayPal has none). Xendit and HitPay both declined.
 

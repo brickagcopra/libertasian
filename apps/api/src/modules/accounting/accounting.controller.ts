@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { JwtPayload } from '@libertasian/types';
 
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequiredPermissions } from '../../common/decorators/permissions.decorator';
@@ -54,9 +55,9 @@ export class AccountingController {
   @ApiOperation({ summary: 'Close an accounting period' })
   async closePeriod(
     @Param('id') id: string,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const data = await this.accountingService.closePeriod(id, userId);
+    const data = await this.accountingService.closePeriod(id, user.sub);
     return { success: true, data };
   }
 
@@ -78,9 +79,9 @@ export class AccountingController {
   @ApiOperation({ summary: 'Create a new journal entry (draft)' })
   async createJournalEntry(
     @Body() dto: CreateJournalEntryDto,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const data = await this.accountingService.createJournalEntry(dto, userId);
+    const data = await this.accountingService.createJournalEntry(dto, user.sub);
     return { success: true, data };
   }
 
@@ -95,9 +96,9 @@ export class AccountingController {
   @ApiOperation({ summary: 'Post a draft journal entry' })
   async postJournalEntry(
     @Param('id') id: string,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const data = await this.accountingService.postJournalEntry(id, userId);
+    const data = await this.accountingService.postJournalEntry(id, user.sub);
     return { success: true, data };
   }
 
@@ -106,9 +107,9 @@ export class AccountingController {
   async voidJournalEntry(
     @Param('id') id: string,
     @Body() dto: VoidJournalEntryDto,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const data = await this.accountingService.voidJournalEntry(id, userId, dto);
+    const data = await this.accountingService.voidJournalEntry(id, user.sub, dto);
     return { success: true, data };
   }
 

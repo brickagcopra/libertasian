@@ -1,5 +1,9 @@
 # Completed Tasks
 
+## 2026-12-24 — Accounting actions failed for every admin
+- [x] Posting and voiding journal entries and closing periods always failed: `@CurrentUser('id')` ignores its argument, so the service got the whole user instead of the id. The controller now uses `user.sub`.
+- [x] Request-level tests added (the old ones called the handlers directly and missed it). Checked on a throwaway Postgres: the old input is rejected by Prisma, the new one posts, voids, closes and writes the audit rows.
+
 ## 2026-12-24 — Admin list of website pass sales
 - [x] Admin > Pass Sales (`/admin/pass-sales`, needs admin:billing): sales that still need an invoice (oldest first), invoiced, unfinished and all, with buyer, amount, Manila time and PayPal ids. Flags buyers who paid but have no active pass.
 - [x] Records the number and date of the paper invoice on the payment (`bir_invoice_number`, `bir_invoice_date`), with edit and remove, all audited. A number can be shared only by same-day sales under PHP 500.
