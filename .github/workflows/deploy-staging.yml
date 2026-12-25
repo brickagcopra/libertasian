@@ -125,9 +125,11 @@ jobs:
             docker compose -f docker-compose.staging.yml pull
 
             # Run database migrations
+            # The image has no Prisma CLI. Keep this version in step with @prisma/client:
+            # without one, npx fetches the latest major, which cannot run these migrations.
             docker compose -f docker-compose.staging.yml run --rm \
               -e DATABASE_URL="${DATABASE_URL}" \
-              api npx prisma migrate deploy
+              api npx -y prisma@6.19.2 migrate deploy
 
             # Rolling restart services (zero-downtime for stateless services)
             docker compose -f docker-compose.staging.yml up -d --remove-orphans

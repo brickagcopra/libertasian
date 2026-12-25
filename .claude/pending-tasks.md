@@ -15,11 +15,10 @@
   - [x] Invoice promise removed from /checkout, the return page and /pricing (no invoice is produced for passes).
   - [ ] USER: ask the accountant (research 2026-12-24, RR 7-2024 Sec. 6 and RR 11-2025 Sec. 4, read from third-party copies): are we micro (all gross sales under PHP 3M, app stores included)? Do we hold an ATP and unused registered invoices? May a scan of the paper invoice be emailed? Percentage tax/exempt breakdown? How are refunds documented? Plan: printed invoices by hand, recorded in Admin > Pass Sales. No invoice software (it would need BIR registration first).
   - [ ] BIR Certificate of Registration must be displayed on the website (RR 7-2024 Sec. 5(H)); not there today. USER: provide a copy that may be public.
-  - [ ] Merge + deploy the Pass Sales page (API with migration `20261224120000_add_payment_bir_invoice`, then web). Not yet viewed in a browser.
+  - [ ] Look at Admin > Pass Sales once, signed in as an admin (deployed 2026-12-25, not yet viewed in a browser).
   - [x] /settings/billing and the /settings/members plan card describe a pass as a one-time purchase (no "Billed monthly", "Cancels at period end" or auto-renew text); end date uses Manila time like the return page. Not yet viewed in a browser with a real pass.
   - [ ] PayPal's guest card form has "create your PayPal account" on by default (asks for a national ID); consider a hint on /checkout.
 - [ ] Gaps to decide: receipt email for passes; refunds are issued in the PayPal dashboard (webhook revokes access).
-- [ ] Merge + deploy the accounting fix (API only, no migration).
 - [ ] Next app release (iOS + Android): ships the popup and the server check before the store sheet. Test on a device with an account that holds a pass. Until then installed versions only hide the plans once they have refreshed the account.
 - [ ] Later: a local gateway for GCash/Maya (PayPal has none). Xendit and HitPay both declined.
 
