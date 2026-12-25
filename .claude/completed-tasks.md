@@ -1,5 +1,10 @@
 # Completed Tasks
 
+## 2026-12-24 — Admin list of website pass sales
+- [x] Admin > Pass Sales (`/admin/pass-sales`, needs admin:billing): sales that still need an invoice (oldest first), invoiced, unfinished and all, with buyer, amount, Manila time and PayPal ids. Flags buyers who paid but have no active pass.
+- [x] Records the number and date of the paper invoice on the payment (`bir_invoice_number`, `bir_invoice_date`), with edit and remove, all audited. A number can be shared only by same-day sales under PHP 500.
+- [x] PR #601 (no app purchase during a pass) merged; API deployed 2026-12-24 13:13Z.
+
 ## 2026-12-24 — No app purchase while a website pass is active
 - [x] API: `POST /store/purchase-intent` answers 409 `web_pass_active` with the popup text (plan, Manila end date, why). A store purchase that still arrives during a pass is honoured and audited as `billing.iap.double_subscription_detected`.
 - [x] App: asks the server before opening the store sheet; popup explains the reason, also once when a pass holder opens the plans screen. If the server cannot answer, nothing is charged and the user is asked to try again.

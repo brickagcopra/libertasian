@@ -456,6 +456,11 @@ model Payment {
   // refundedAmount in centavos (PHP smallest unit), matches `amount`
   refundId          String?   @unique @map("refund_id") @db.VarChar(255)
   refundReason      String?   @map("refund_reason")
+  // Registered BIR invoice written by hand for a website pass sale (admin
+  // Pass Sales page). Not unique: one invoice may cover several same-day sales
+  // below PHP 500.
+  birInvoiceNumber  String?   @map("bir_invoice_number") @db.VarChar(50)
+  birInvoiceDate    DateTime? @map("bir_invoice_date") @db.Date
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -471,6 +476,8 @@ model Payment {
 
   @@index([organizationId], map: "idx_payments_org")
   @@index([status], map: "idx_payments_status")
+  @@index([provider, createdAt], map: "idx_payments_provider_created")
+  @@index([birInvoiceNumber], map: "idx_payments_bir_invoice_number")
   @@map("payments")
 }
 
