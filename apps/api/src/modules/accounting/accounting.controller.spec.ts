@@ -1,5 +1,8 @@
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
+import type { JwtPayload } from '@libertasian/types';
+import request from 'supertest';
 
 import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator';
 import { ROLES_KEY } from '../../common/decorators/roles.decorator';
@@ -28,6 +31,7 @@ describe('AccountingController', () => {
   };
 
   const USER_ID = '00000000-0000-0000-0000-0000000000aa';
+  const USER = { sub: USER_ID } as JwtPayload;
   const PERIOD_ID = '11111111-1111-1111-1111-111111111111';
   const ENTRY_ID = '22222222-2222-2222-2222-222222222222';
 
@@ -92,20 +96,20 @@ describe('AccountingController', () => {
 
   describe('handlers', () => {
     it('closePeriod delegates to service with acting user', async () => {
-      const result = await controller.closePeriod(PERIOD_ID, USER_ID);
+      const result = await controller.closePeriod(PERIOD_ID, USER);
       expect(result.success).toBe(true);
       expect(accountingService.closePeriod).toHaveBeenCalledWith(PERIOD_ID, USER_ID);
     });
 
     it('postJournalEntry delegates to service with acting user', async () => {
-      const result = await controller.postJournalEntry(ENTRY_ID, USER_ID);
+      const result = await controller.postJournalEntry(ENTRY_ID, USER);
       expect(result.success).toBe(true);
       expect(accountingService.postJournalEntry).toHaveBeenCalledWith(ENTRY_ID, USER_ID);
     });
 
     it('voidJournalEntry delegates to service with acting user', async () => {
       const dto = { reason: 'duplicate entry' } as never;
-      const result = await controller.voidJournalEntry(ENTRY_ID, dto, USER_ID);
+      const result = await controller.voidJournalEntry(ENTRY_ID, dto, USER);
       expect(result.success).toBe(true);
       expect(accountingService.voidJournalEntry).toHaveBeenCalledWith(ENTRY_ID, USER_ID, dto);
     });
@@ -123,6 +127,58 @@ describe('AccountingController', () => {
         cursor: undefined,
         limit: 20,
       });
+    });
+  });
+
+  // Calling a handler directly bypasses @CurrentUser, which returns the whole
+  // JWT payload. Only a real request shows what the service is given.
+  describe('acting user over HTTP', () => {
+    let app: INestApplication;
+
+    beforeEach(async () => {
+      const signedIn = {
+        canActivate: (ctx: ExecutionContext) => {
+          ctx.switchToHttp().getRequest().user = { sub: USER_ID, email: 'admin@example.com' };
+          return true;
+        },
+      };
+      const module = await Test.createTestingModule({
+        controllers: [AccountingController],
+        providers: [{ provide: AccountingService, useValue: accountingService }],
+      })
+        .overrideGuard(JwtAuthGuard).useValue(signedIn)
+        .overrideGuard(MfaGuard).useValue(mockGuard)
+        .overrideGuard(TenantGuard).useValue(mockGuard)
+        .overrideGuard(PermissionsGuard).useValue(mockGuard)
+        .compile();
+      app = module.createNestApplication();
+      await app.init();
+    });
+
+    afterEach(() => app.close());
+
+    it('passes the user id when closing a period', async () => {
+      await request(app.getHttpServer()).post(`/admin/accounting/periods/${PERIOD_ID}/close`).expect(201);
+      expect(accountingService.closePeriod).toHaveBeenCalledWith(PERIOD_ID, USER_ID);
+    });
+
+    it('passes the user id when creating a journal entry', async () => {
+      await request(app.getHttpServer()).post('/admin/accounting/journal-entries').send({}).expect(201);
+      expect(accountingService.createJournalEntry).toHaveBeenCalledWith(expect.anything(), USER_ID);
+    });
+
+    it('passes the user id when posting a journal entry', async () => {
+      await request(app.getHttpServer()).post(`/admin/accounting/journal-entries/${ENTRY_ID}/post`).expect(201);
+      expect(accountingService.postJournalEntry).toHaveBeenCalledWith(ENTRY_ID, USER_ID);
+    });
+
+    it('passes the user id when voiding a journal entry', async () => {
+      const dto = { reason: 'duplicate entry' };
+      await request(app.getHttpServer())
+        .post(`/admin/accounting/journal-entries/${ENTRY_ID}/void`)
+        .send(dto)
+        .expect(201);
+      expect(accountingService.voidJournalEntry).toHaveBeenCalledWith(ENTRY_ID, USER_ID, dto);
     });
   });
 });
